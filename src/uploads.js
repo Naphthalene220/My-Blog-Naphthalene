@@ -9,6 +9,20 @@ const TYPES = {
   '.avif': 'image/avif',
 }
 
+export function allowedPdfType(filename, mimetype) {
+  return path.extname(String(filename)).toLowerCase() === '.pdf' && mimetype === 'application/pdf'
+}
+
+export function hasValidPdfSignature(buffer) {
+  if (!Buffer.isBuffer(buffer)) return false
+  return /^%PDF-(?:1\.[0-7]|2\.0)(?:\r|\n)/.test(buffer.subarray(0, 10).toString('latin1')) &&
+    /%%EOF\s*$/.test(buffer.subarray(-1024).toString('latin1'))
+}
+
+export function isSafePdfUrl(value) {
+  return typeof value === 'string' && /^\/content\/documents\/[a-zA-Z0-9_-]+\.pdf$/.test(value)
+}
+
 export function allowedImageType(filename, mimetype) {
   const ext = path.extname(String(filename)).toLowerCase()
   return TYPES[ext] === mimetype ? ext : null

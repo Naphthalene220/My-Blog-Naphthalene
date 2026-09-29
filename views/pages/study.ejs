@@ -83,7 +83,7 @@
                         <% for (const note of chapter.notes) { %>
                           <li>
                             <a href="<%= note.url %>"><%= note.title %></a>
-                            <span><%= note.noteKindLabel %> · <%= note.dateFormatted %></span>
+                            <span><%= note.noteKindLabel %><% if (note.pdf) { %> · PDF<% } %> · <%= note.dateFormatted %></span>
                           </li>
                         <% } %>
                       </ul>

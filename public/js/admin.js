@@ -19,6 +19,7 @@ const form = {
   chapter: $('f-chapter'),
   chapterOrder: $('f-chapter-order'),
   noteKind: $('f-note-kind'),
+  pdf: $('f-pdf'),
 }
 
 const listEl = $('admin-list')
@@ -36,6 +37,8 @@ const courseEmpty = courseOptions.querySelector('[data-course-empty]')
 let currentSlug = ''
 let uploadMode = 'inline' // 'inline' | 'cover'
 let activeCourseIndex = -1
+let editorRevision = 0
+let pdfUploading = false
 
 function setStatus(msg, kind = 'ok') {
   statusEl.textContent = msg
@@ -64,6 +67,7 @@ function toggleNoteFields() {
 }
 
 function clearForm() {
+  editorRevision += 1
   currentSlug = ''
   form.slug.value = ''
   form.type.value = 'post'
@@ -81,6 +85,7 @@ function clearForm() {
   form.chapter.value = ''
   form.chapterOrder.value = ''
   form.noteKind.value = 'lecture'
+  form.pdf.value = ''
   toggleNoteFields()
   deleteBtn.hidden = true
   setActiveItem(null)
@@ -94,6 +99,7 @@ function setActiveItem(slug) {
 }
 
 async function loadPost(slug) {
+  editorRevision += 1
   const r = await fetch(`/admin/posts/${encodeURIComponent(slug)}`)
   if (!r.ok) return setStatus('加载失败', 'err')
   const { post } = await r.json()
@@ -114,6 +120,7 @@ async function loadPost(slug) {
   form.chapter.value = post.chapter || ''
   form.chapterOrder.value = post.chapterOrder ?? ''
   form.noteKind.value = post.noteKind || 'lecture'
+  form.pdf.value = post.pdf || ''
   toggleNoteFields()
   deleteBtn.hidden = false
   setActiveItem(post.slug)
@@ -123,6 +130,7 @@ function collect() {
   return {
     slug: currentSlug || '',
     type: form.type.value,
+    pdf: form.type.value === 'note' ? form.pdf.value : '',
     title: form.title.value.trim(),
     date: form.date.value,
     tags: form.tags.value
@@ -231,6 +239,7 @@ function moveCourseSelection(direction) {
 }
 
 async function save() {
+  if (pdfUploading) return setStatus('请等待 PDF 上传完成再保存', 'err')
   const data = collect()
   if (!data.title) return setStatus('请填写标题', 'err')
   if (data.type === 'note') {
@@ -314,7 +323,43 @@ async function handleFile(file) {
   setStatus('上传成功')
 }
 
+async function handlePdf(file) {
+  if (!file || pdfUploading) return
+  if (form.type.value !== 'note') return
+  if (!/\.pdf$/i.test(file.name)) return setStatus('请选择 PDF 文件', 'err')
+  if (file.size > 100 * 1024 * 1024) return setStatus('PDF 文件不能超过 100 MB', 'err')
+  const revision = editorRevision
+  pdfUploading = true
+  $('btn-upload-pdf').disabled = true
+  setStatus('PDF 上传中…')
+  try {
+    const fd = new FormData()
+    fd.append('file', file)
+    const r = await fetch('/admin/upload-pdf', { method: 'POST', headers: csrfHeaders(), body: fd })
+    const data = await r.json()
+    if (!r.ok) throw new Error(data.error || '上传失败')
+    if (revision !== editorRevision || form.type.value !== 'note') return
+    form.pdf.value = data.url
+    setStatus('PDF 已上传，请保存笔记')
+  } catch (e) {
+    setStatus('PDF 上传失败：' + e.message, 'err')
+  } finally {
+    pdfUploading = false
+    $('btn-upload-pdf').disabled = false
+  }
+}
+
 // 事件绑定
+$('btn-upload-pdf').addEventListener('click', () => $('pdf-input').click())
+$('pdf-input').addEventListener('change', () => {
+  handlePdf($('pdf-input').files[0])
+  $('pdf-input').value = ''
+})
+$('btn-remove-pdf').addEventListener('click', () => {
+  editorRevision += 1
+  form.pdf.value = ''
+  setStatus('附件已移除，请保存笔记')
+})
 $('btn-new').addEventListener('click', clearForm)
 $('btn-save').addEventListener('click', (e) => {
   e.preventDefault()
@@ -336,7 +381,10 @@ fileInput.addEventListener('change', () => {
   fileInput.value = ''
 })
 
-form.type.addEventListener('change', toggleNoteFields)
+form.type.addEventListener('change', () => {
+  editorRevision += 1
+  toggleNoteFields()
+})
 form.course.addEventListener('focus', filterCourseOptions)
 form.course.addEventListener('input', filterCourseOptions)
 form.course.addEventListener('keydown', (e) => {

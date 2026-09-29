@@ -1,6 +1,6 @@
 import express from 'express'
 import path from 'node:path'
-import { PUBLIC_DIR, VIEWS_DIR, IMAGES_DIR, ROOT } from './paths.js'
+import { PUBLIC_DIR, VIEWS_DIR, IMAGES_DIR, DOCUMENTS_DIR, ROOT } from './paths.js'
 import { site, env, assetVersion } from './config.js'
 import { sessionMiddleware, attachCsrfToken } from './auth.js'
 import { dateLong } from './store/posts.js'
@@ -24,6 +24,14 @@ export function createApp() {
   // 开发期资源不设长缓存：用 ETag 每次协商（304），改动立即生效。
   app.use('/public', express.static(PUBLIC_DIR, { maxAge: 0, etag: true }))
   app.use('/content/images', express.static(IMAGES_DIR, { maxAge: 0, etag: true }))
+  app.use('/content/documents', express.static(DOCUMENTS_DIR, {
+    maxAge: 0,
+    etag: true,
+    setHeaders: (res) => {
+      res.setHeader('X-Content-Type-Options', 'nosniff')
+      res.setHeader('Content-Security-Policy', "default-src 'none'; frame-ancestors 'self'")
+    },
+  }))
   app.use(
     '/vendor/katex',
     express.static(path.join(ROOT, 'node_modules/katex/dist'), {

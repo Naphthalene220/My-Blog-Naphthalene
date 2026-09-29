@@ -1493,6 +1493,36 @@ a.tag:hover {
 }
 
 /* ---------- 大学学习笔记 ---------- */
+.note-pdf {
+  margin: 2rem 0;
+  padding: 1rem;
+  border: 1px solid currentColor;
+}
+.note-pdf-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.note-pdf-head h2 {
+  margin: 0;
+}
+.note-pdf-head a {
+  display: inline-block;
+  margin-right: 1rem;
+}
+.note-pdf p {
+  font-size: .875rem;
+}
+.note-pdf-viewer {
+  display: block;
+  width: 100%;
+  height: 75vh;
+  min-height: 320px;
+  border: 0;
+  background: #fff;
+}
 .study-head {
   position: relative;
 }

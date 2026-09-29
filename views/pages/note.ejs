@@ -30,6 +30,19 @@
 
         <% if (note.cover) { %><figure class="post-cover"><img src="<%= note.cover %>" alt="<%= note.title %>" /></figure><% } %>
         <div class="post-body typography"><%- note.html %></div>
+        <% if (note.pdf) { %>
+          <section class="note-pdf" aria-label="PDF 附件">
+            <div class="note-pdf-head">
+              <h2>PDF 附件</h2>
+              <div>
+                <a href="<%= note.pdf %>" target="_blank" rel="noopener">打开 PDF ↗</a>
+                <a href="<%= note.pdf %>" download>下载 PDF ↓</a>
+              </div>
+            </div>
+            <p>若浏览器无法显示预览，可打开或下载 PDF 阅读。</p>
+            <iframe class="note-pdf-viewer" src="<%= note.pdf %>" title="<%= note.title %> — PDF 预览" loading="lazy"></iframe>
+          </section>
+        <% } %>
 
         <nav class="post-nav">
           <div><% if (prev) { %><span class="post-nav-label">← 同课程上一篇</span><a href="<%= prev.url %>"><%= prev.title %></a><% } %></div>

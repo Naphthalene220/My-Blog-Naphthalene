@@ -111,6 +111,15 @@
               <input id="f-chapter-order" type="number" min="0" step="any" placeholder="1" />
             </label>
           </div>
+          <label class="admin-field">
+            <span>PDF 附件（可选，最大 100 MB）</span>
+            <input id="f-pdf" type="text" readonly placeholder="上传后会显示 PDF 地址" />
+          </label>
+          <div class="admin-editor-tools">
+            <button type="button" id="btn-upload-pdf">上传 / 替换 PDF</button>
+            <button type="button" id="btn-remove-pdf">移除附件</button>
+          </div>
+          <p>上传后请保存笔记。可只上传 PDF，正文留空。</p>
         </section>
         <div class="admin-fields-row">
           <label class="admin-field">
@@ -165,6 +174,7 @@
   </div>
 
   <input type="file" id="file-input" accept="image/*" hidden />
+  <input type="file" id="pdf-input" accept=".pdf,application/pdf" hidden />
   <script type="module" src="/public/js/admin.js?v=<%= assetVersion %>"></script>
 </body>
 </html>

@@ -1,5 +1,6 @@
 import fs from 'node:fs'
 import path from 'node:path'
+import { randomUUID } from 'node:crypto'
 import { Router } from 'express'
 import multer from 'multer'
 import { store, dateFormatted, NOTE_KINDS } from '../store/posts.js'
@@ -7,9 +8,9 @@ import { searchIndex } from '../store/search.js'
 import { readPage, writePage } from '../store/pages.js'
 import { renderMarkdown } from '../render/markdown.js'
 import { verifyPassword, requireAuth, requireCsrf } from '../auth.js'
-import { IMAGES_DIR, UPLOADS_DIR } from '../paths.js'
+import { IMAGES_DIR, UPLOADS_DIR, DOCUMENTS_DIR } from '../paths.js'
 import { site, writeSiteConfig } from '../config.js'
-import { allowedImageType, hasValidImageSignature } from '../uploads.js'
+import { allowedImageType, hasValidImageSignature, allowedPdfType, hasValidPdfSignature } from '../uploads.js'
 
 const router = Router()
 
@@ -99,6 +100,37 @@ router.post('/upload', requireAuth, requireCsrf, uploadOne, (req, res) => {
   res.json({ url: `/content/images/uploads/${filename}` })
 })
 
+// ---------- 学习笔记 PDF 上传 ----------
+const pdfUpload = multer({
+  storage: multer.memoryStorage(),
+  // Busboy 在达到 fileSize 时触发限制，多留一个字节以允许恰好 100 MB。
+  limits: { fileSize: 100 * 1024 * 1024 + 1, files: 1, fields: 0 },
+  fileFilter: (req, file, cb) => {
+    if (allowedPdfType(file.originalname, file.mimetype)) cb(null, true)
+    else cb(new Error('仅支持 PDF 文件'))
+  },
+})
+
+router.post('/upload-pdf', requireAuth, requireCsrf, (req, res, next) => {
+  pdfUpload.single('file')(req, res, (err) => {
+    if (err) return res.status(400).json({
+      error: err.code === 'LIMIT_FILE_SIZE' ? 'PDF 文件不能超过 100 MB' : err.message,
+    })
+    if (!req.file) return res.status(400).json({ error: '没有收到文件' })
+    if (!hasValidPdfSignature(req.file.buffer)) {
+      return res.status(400).json({ error: '文件内容与 PDF 格式不符' })
+    }
+    try {
+      const filename = `${randomUUID()}.pdf`
+      fs.mkdirSync(DOCUMENTS_DIR, { recursive: true })
+      fs.writeFileSync(path.join(DOCUMENTS_DIR, filename), req.file.buffer, { flag: 'wx' })
+      res.json({ url: `/content/documents/${filename}` })
+    } catch (error) {
+      next(error)
+    }
+  })
+})
+
 // ---------- 预览 ----------
 router.post('/preview', requireAuth, requireCsrf, (req, res) => {
   res.json({ html: renderMarkdown(req.body.content || '') })
@@ -149,6 +181,7 @@ router.get('/posts/:slug', requireAuth, (req, res) => {
       chapter: post.chapter,
       chapterOrder: post.chapterOrder,
       noteKind: post.noteKind,
+      pdf: post.pdf,
       content: post.source,
     },
   })
@@ -176,6 +209,7 @@ router.post('/posts', requireAuth, requireCsrf, (req, res) => {
         chapter: b.chapter,
         chapterOrder: b.chapterOrder,
         noteKind: b.noteKind,
+        pdf: b.pdf,
       },
       b.content,
     )

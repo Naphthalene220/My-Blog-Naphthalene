@@ -1,7 +1,8 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import matter from 'gray-matter'
-import { POSTS_DIR } from '../paths.js'
+import { POSTS_DIR, DOCUMENTS_DIR } from '../paths.js'
+import { isSafePdfUrl, hasValidPdfSignature } from '../uploads.js'
 import { renderMarkdown } from '../render/markdown.js'
 import { stripMarkdown, makeExcerpt, readingTime, slugify } from '../utils.js'
 
@@ -73,6 +74,7 @@ function parsePost(file) {
     chapter: String(data.chapter || '').trim(),
     chapterOrder: normalizeChapterOrder(data.chapterOrder),
     noteKind: NOTE_KINDS[data.noteKind] ? data.noteKind : '',
+    pdf: type === 'note' && isSafePdfUrl(data.pdf) ? data.pdf : '',
     source: content || '',
     file,
     _plain: null,
@@ -340,6 +342,7 @@ class PostStore {
       chapter: post.chapter,
       chapterOrder: post.chapterOrder,
       noteKind: post.noteKind,
+      pdf: post.pdf,
       noteKindLabel: post.type === 'note' ? NOTE_KINDS[post.noteKind] || NOTE_KINDS.other : '',
     }
   }
@@ -403,6 +406,21 @@ class PostStore {
       const order = normalizeChapterOrder(input.chapterOrder)
       if (order != null) data.chapterOrder = order
       data.noteKind = input.noteKind
+      const pdf = input.pdf ?? existing?.pdf ?? ''
+      if (pdf) {
+        if (!isSafePdfUrl(pdf)) {
+          const err = new Error('PDF 地址必须指向本站上传的 PDF 文件')
+          err.code = 'INVALID_POST'
+          throw err
+        }
+        const pdfFile = path.join(DOCUMENTS_DIR, path.basename(pdf))
+        if (!fs.existsSync(pdfFile) || !hasValidPdfSignature(fs.readFileSync(pdfFile))) {
+          const err = new Error('PDF 文件不存在或格式不正确，请重新上传')
+          err.code = 'INVALID_POST'
+          throw err
+        }
+        data.pdf = pdf
+      }
     }
     if (input.updated) data.updated = input.updated
 
