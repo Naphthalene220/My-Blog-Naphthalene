@@ -38,6 +38,8 @@ let currentSlug = ''
 let currentRevision = null
 let savedSnapshot = ''
 let saving = false
+let deleting = false
+let imageUploading = false
 
 function editorSnapshot() {
   return JSON.stringify(Object.entries(form)
@@ -50,15 +52,15 @@ function hasUnsavedChanges() {
 }
 
 function canLeaveEditor() {
-  if (saving || pdfUploading) {
-    setStatus('请等待保存或上传完成', 'err')
+  if (saving || deleting || pdfUploading || imageUploading) {
+    setStatus('请等待当前操作完成', 'err')
     return false
   }
   return !hasUnsavedChanges() || window.confirm('当前内容尚未保存，确定放弃修改？')
 }
 
 window.addEventListener('beforeunload', (event) => {
-  if (!hasUnsavedChanges() && !saving && !pdfUploading) return
+  if (!hasUnsavedChanges() && !saving && !deleting && !pdfUploading && !imageUploading) return
   event.preventDefault()
   event.returnValue = ''
 })
@@ -71,7 +73,7 @@ function setStatus(msg, kind = 'ok') {
   statusEl.textContent = msg
   statusEl.className = 'admin-status' + (kind ? ` is-${kind}` : '')
   clearTimeout(setStatus._t)
-  setStatus._t = setTimeout(() => (statusEl.textContent = ''), 2600)
+  if (kind === 'ok') setStatus._t = setTimeout(() => (statusEl.textContent = ''), 5000)
 }
 
 function today() {
@@ -93,10 +95,11 @@ function toggleNoteFields() {
   if (!isNote) closeCourseOptions()
 }
 
-function clearForm() {
+function clearForm(focus = false) {
   editorRevision += 1
   currentSlug = ''
   currentRevision = null
+  previewPanel.hidden = true
   form.slug.value = ''
   form.type.value = 'post'
   form.title.value = ''
@@ -117,13 +120,16 @@ function clearForm() {
   toggleNoteFields()
   deleteBtn.hidden = true
   setActiveItem(null)
-  form.title.focus()
+  if (focus) form.title.focus()
   savedSnapshot = editorSnapshot()
+  updateEditorState()
 }
 
 function setActiveItem(slug) {
   listEl.querySelectorAll('.admin-list-item').forEach((li) => {
-    li.classList.toggle('is-active', li.dataset.slug === slug)
+    const active = li.dataset.slug === slug
+    li.classList.toggle('is-active', active)
+    li.querySelector('button')?.setAttribute('aria-current', String(active))
   })
 }
 
@@ -143,6 +149,7 @@ async function loadPost(slug) {
   if (revision !== editorRevision) return
   if (snapshot !== editorSnapshot()) return setStatus('加载期间内容有修改，已保留当前编辑', 'err')
   currentRevision = post.revision
+  previewPanel.hidden = true
   currentSlug = post.slug
   form.slug.value = post.slug
   form.type.value = post.type || 'post'
@@ -165,6 +172,11 @@ async function loadPost(slug) {
   deleteBtn.hidden = false
   setActiveItem(post.slug)
   savedSnapshot = editorSnapshot()
+  updateEditorState()
+  if (window.matchMedia?.('(max-width: 900px)')?.matches) {
+    $('admin-library').open = false
+    $('post-form').scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
 }
 
 function collect() {
@@ -204,10 +216,11 @@ function upsertListItem(post) {
   }
   li.className = `admin-list-item ${post.draft ? 'is-draft' : ''} is-active`
   li.dataset.type = post.type
-  li.innerHTML = `<span class="admin-list-title"></span><span class="admin-list-meta"></span>`
+  li.innerHTML = `<button class="admin-list-select" type="button"><span class="admin-list-title"></span><span class="admin-list-meta"></span></button>`
   li.querySelector('.admin-list-title').textContent = post.title
   li.querySelector('.admin-list-meta').textContent =
     `${post.type === 'note' ? `学习笔记 · ${post.course} · ` : ''}${post.date}${post.draft ? ' · 草稿' : ''}`
+  setActiveItem(slug)
   applyTypeFilter()
 }
 
@@ -281,7 +294,8 @@ function moveCourseSelection(direction) {
 }
 
 async function save() {
-  if (saving) return
+  if (saving || deleting) return
+  if (imageUploading) return setStatus('请等待图片上传完成再保存', 'err')
   if (pdfUploading) return setStatus('请等待 PDF 上传完成再保存', 'err')
   const data = collect()
   if (!data.title) return setStatus('请填写标题', 'err')
@@ -292,14 +306,19 @@ async function save() {
   const snapshot = editorSnapshot()
   editorRevision += 1
   saving = true
+  $('btn-save').disabled = true
+  $('btn-save').textContent = '保存中…'
+  setStatus('正在保存…', 'busy')
+  updateEditorState()
   try {
     const r = await fetch('/admin/posts', {
       method: 'POST',
       headers: csrfHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify(data),
     })
+    if (r.redirected) throw new Error('登录已过期，请刷新页面后重试')
     const res = await r.json()
-    if (!r.ok) return setStatus(res.error || '保存失败', 'err')
+    if (!r.ok) return setStatus(res.error === 'invalid_csrf_token' ? '页面已过期，请刷新后重试' : res.error || '保存失败', 'err')
     currentSlug = res.slug
     currentRevision = res.revision
     savedSnapshot = snapshot
@@ -319,33 +338,57 @@ async function save() {
     setStatus('保存失败：' + e.message, 'err')
   } finally {
     saving = false
+    $('btn-save').disabled = false
+    $('btn-save').textContent = '保存内容'
+    updateEditorState()
   }
 }
 
 async function remove() {
-  if (saving || pdfUploading) return setStatus('请等待保存或上传完成', 'err')
+  if (saving || deleting || pdfUploading || imageUploading) return setStatus('请等待当前操作完成', 'err')
   if (!currentSlug) return
   if (!window.confirm(`确认删除「${form.title.value || currentSlug}」？此操作不可恢复。`)) return
-  const r = await fetch(`/admin/posts/${encodeURIComponent(currentSlug)}`, {
-    method: 'DELETE',
-    headers: csrfHeaders(),
-  })
-  if (!r.ok) return setStatus('删除失败', 'err')
-  listEl.querySelector(`[data-slug="${currentSlug}"]`)?.remove()
-  clearForm()
-  setStatus('已删除')
+  const slug = currentSlug
+  deleting = true
+  deleteBtn.disabled = true
+  try {
+    const r = await fetch(`/admin/posts/${encodeURIComponent(slug)}`, {
+      method: 'DELETE', headers: csrfHeaders(),
+    })
+    if (!r.ok || r.redirected) throw new Error('删除失败，请确认登录状态后重试')
+    listEl.querySelector(`[data-slug="${slug}"]`)?.remove()
+    clearForm(true)
+    applyTypeFilter()
+    setStatus('内容已删除')
+  } catch (error) {
+    setStatus(error.message, 'err')
+  } finally {
+    deleting = false
+    deleteBtn.disabled = false
+  }
 }
 
 async function preview() {
-  const r = await fetch('/admin/preview', {
-    method: 'POST',
-    headers: csrfHeaders({ 'Content-Type': 'application/json' }),
-    body: JSON.stringify({ content: form.content.value }),
-  })
-  const data = await r.json()
-  previewBody.innerHTML = data.html || ''
-  previewPanel.hidden = false
-  previewPanel.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  const revision = editorRevision
+  const content = form.content.value
+  const button = $('btn-preview')
+  button.disabled = true
+  try {
+    const r = await fetch('/admin/preview', {
+      method: 'POST', headers: csrfHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify({ content }),
+    })
+    if (!r.ok || r.redirected) throw new Error('预览失败，请确认登录状态后重试')
+    const data = await r.json()
+    if (revision !== editorRevision || content !== form.content.value) return setStatus('正文已变化，请重新预览', 'err')
+    previewBody.innerHTML = data.html || '<p class="muted">正文为空，写一点内容再预览。</p>'
+    previewPanel.hidden = false
+    previewPanel.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  } catch (error) {
+    setStatus(error.message, 'err')
+  } finally {
+    button.disabled = false
+  }
 }
 
 function insertAtCursor(text) {
@@ -358,22 +401,32 @@ function insertAtCursor(text) {
 }
 
 async function handleFile(file) {
-  if (!file) return
+  if (!file || imageUploading) return
   const revision = editorRevision
-  const fd = new FormData()
-  fd.append('file', file)
-  setStatus('上传中…')
-  const r = await fetch('/admin/upload', { method: 'POST', headers: csrfHeaders(), body: fd })
-  const data = await r.json()
-  if (!r.ok) return setStatus(data.error || '上传失败', 'err')
-  if (revision !== editorRevision) return
-  if (uploadMode === 'cover') {
-    form.cover.value = data.url
-  } else {
-    insertAtCursor(`\n![](${data.url})\n`)
-    preview()
+  const mode = uploadMode
+  imageUploading = true
+  $('btn-upload-inline').disabled = true
+  $('btn-upload-cover').disabled = true
+  setStatus('图片上传中…', 'busy')
+  try {
+    const fd = new FormData()
+    fd.append('file', file)
+    const r = await fetch('/admin/upload', { method: 'POST', headers: csrfHeaders(), body: fd })
+    if (r.redirected) throw new Error('登录已过期，请刷新后重试')
+    const data = await r.json()
+    if (!r.ok) throw new Error(data.error || '上传失败')
+    if (revision !== editorRevision) return
+    if (mode === 'cover') form.cover.value = data.url
+    else insertAtCursor(`\n![](${data.url})\n`)
+    updateEditorState()
+    setStatus('图片已上传，请保存内容')
+  } catch (error) {
+    setStatus('图片上传失败：' + error.message, 'err')
+  } finally {
+    imageUploading = false
+    $('btn-upload-inline').disabled = false
+    $('btn-upload-cover').disabled = false
   }
-  setStatus('上传成功')
 }
 
 async function handlePdf(file) {
@@ -389,10 +442,12 @@ async function handlePdf(file) {
     const fd = new FormData()
     fd.append('file', file)
     const r = await fetch('/admin/upload-pdf', { method: 'POST', headers: csrfHeaders(), body: fd })
+    if (r.redirected) throw new Error('登录已过期，请刷新后重试')
     const data = await r.json()
     if (!r.ok) throw new Error(data.error || '上传失败')
     if (revision !== editorRevision || form.type.value !== 'note') return
     form.pdf.value = data.url
+    updateEditorState()
     setStatus('PDF 已上传，请保存笔记')
   } catch (e) {
     setStatus('PDF 上传失败：' + e.message, 'err')
@@ -411,12 +466,16 @@ $('pdf-input').addEventListener('change', () => {
 $('btn-remove-pdf').addEventListener('click', () => {
   editorRevision += 1
   form.pdf.value = ''
+  updateEditorState()
   setStatus('附件已移除，请保存笔记')
 })
 $('btn-new').addEventListener('click', () => {
-  if (canLeaveEditor()) clearForm()
+  if (canLeaveEditor()) {
+    clearForm(true)
+    if (window.matchMedia?.('(max-width: 900px)')?.matches) $('admin-library').open = false
+  }
 })
-$('btn-save').addEventListener('click', (e) => {
+$('post-form').addEventListener('submit', (e) => {
   e.preventDefault()
   save()
 })
@@ -450,6 +509,7 @@ form.course.addEventListener('keydown', (e) => {
   } else if (e.key === 'Enter' && !courseOptions.hidden && activeCourseIndex >= 0) {
     e.preventDefault()
     selectCourse(visibleCourseButtons()[activeCourseIndex])
+    updateEditorState()
   } else if (e.key === 'Escape') {
     closeCourseOptions()
   }
@@ -458,7 +518,10 @@ form.course.addEventListener('keydown', (e) => {
 courseOptions.addEventListener('mousedown', (e) => e.preventDefault())
 courseOptions.addEventListener('click', (e) => {
   const button = e.target.closest('button[data-course-option]')
-  if (button) selectCourse(button)
+  if (button) {
+    selectCourse(button)
+    updateEditorState()
+  }
 })
 
 document.addEventListener('click', (e) => {
@@ -467,16 +530,30 @@ document.addEventListener('click', (e) => {
 
 let activeTypeFilter = 'all'
 function applyTypeFilter() {
-  listEl.querySelectorAll('.admin-list-item').forEach((li) => {
-    li.hidden = activeTypeFilter !== 'all' && li.dataset.type !== activeTypeFilter
-  })
+  const query = $('admin-list-search').value.trim().toLocaleLowerCase('zh-CN')
+  const items = [...listEl.querySelectorAll('.admin-list-item')]
+  let visible = 0
+  for (const item of items) {
+    item.hidden = (activeTypeFilter !== 'all' && item.dataset.type !== activeTypeFilter) ||
+      !String(item.textContent || '').toLocaleLowerCase('zh-CN').includes(query)
+    if (!item.hidden) visible += 1
+  }
+  $('admin-list-empty').hidden = visible > 0
+  $('admin-list-empty').textContent = items.length ? '没有匹配的内容，试试其他关键词。' : '内容库还是空的，点击「新建内容」开始写作。'
+  $('admin-list-count').textContent = `显示 ${visible} / ${items.length} 篇内容`
+  $('library-total').textContent = `${items.length} 篇`
 }
+
+$('admin-list-search').addEventListener('input', applyTypeFilter)
 
 typeFilter.addEventListener('click', (e) => {
   const button = e.target.closest('button[data-filter]')
   if (!button) return
   activeTypeFilter = button.dataset.filter
-  typeFilter.querySelectorAll('button').forEach((item) => item.classList.toggle('is-active', item === button))
+  typeFilter.querySelectorAll('button').forEach((item) => {
+    item.classList.toggle('is-active', item === button)
+    item.setAttribute('aria-pressed', String(item === button))
+  })
   applyTypeFilter()
 })
 
@@ -496,4 +573,21 @@ form.content.addEventListener('drop', (e) => {
   }
 })
 
+function updateEditorState() {
+  const state = saving ? 'saving' : hasUnsavedChanges() ? 'dirty' : currentSlug ? 'saved' : 'new'
+  $('editor-save-state').dataset.state = state
+  $('editor-save-state').textContent = { saving: '正在保存', dirty: '有未保存的修改', saved: '已保存', new: '新建内容' }[state]
+  $('editor-word-count').textContent = `${form.content.value.length.toLocaleString('zh-CN')} 字符`
+}
+
+$('post-form').addEventListener('input', updateEditorState)
+$('post-form').addEventListener('change', updateEditorState)
+document.addEventListener('keydown', (event) => {
+  if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 's') {
+    event.preventDefault()
+    $('post-form').requestSubmit()
+  }
+})
+
 clearForm()
+applyTypeFilter()

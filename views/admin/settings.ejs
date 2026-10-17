@@ -1,36 +1,17 @@
 <!doctype html>
 <html lang="zh-CN">
-<head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="csrf-token" content="<%= csrfToken %>" />
-  <title>站点设置 · <%= site.title %> 后台</title>
-  <link rel="icon" type="image/svg+xml" href="/public/favicon.svg" />
-  <link rel="stylesheet" href="/public/css/main.css?v=<%= assetVersion %>" />
-  <link rel="stylesheet" href="/public/css/admin.css?v=<%= assetVersion %>" />
-</head>
+<head><%- include('../partials/admin-head') %></head>
 <body class="admin">
-  <header class="admin-topbar">
-    <a class="brand admin-brand" href="/admin/posts">
-      <span class="brand-mark" aria-hidden="true"><span></span></span>
-      <span class="brand-text"><strong><%= site.title %></strong><em>ADMIN</em></span>
-    </a>
-    <nav class="admin-topnav">
-      <a href="/" target="_blank" rel="noopener">查看站点 ↗</a>
-      <a href="/admin/posts">文章管理</a>
-      <a href="/admin/about">关于页</a>
-      <a href="/admin/media">图片</a>
-      <form method="post" action="/admin/logout"><input type="hidden" name="_csrf" value="<%= csrfToken %>" /><button class="linklike" type="submit">退出</button></form>
-    </nav>
-  </header>
+  <%- include('../partials/admin-topbar') %>
 
   <main class="admin-main admin-single">
-    <h1 class="admin-h1">站点设置</h1>
-    <p class="admin-sub">保存后立即生效，无需重启。端口 / 密码 / 域名请改 <code>.env</code>。</p>
+    <p class="admin-eyebrow">PREFERENCES / SITE</p><h1 class="admin-h1">站点设置</h1>
+    <p class="admin-sub">维护博客的名称、作者资料和展示信息，保存后立即生效。</p>
 
     <% let linksText = ''; if (site.author.links) { linksText = Object.entries(site.author.links).map(([n, h]) => n + ' | ' + h).join('\n') } %>
 
     <form class="admin-form" id="settings-form">
+      <fieldset class="admin-panel settings-section"><legend>01 / 站点信息</legend>
       <div class="admin-fields-row">
         <label class="admin-field">
           <span>站点名称</span>
@@ -50,8 +31,8 @@
         <textarea id="s-description" rows="2"><%= site.description %></textarea>
       </label>
 
-      <hr class="admin-divider" />
-      <h2 class="admin-section-title">作者</h2>
+      </fieldset>
+      <fieldset class="admin-panel settings-section"><legend>02 / 作者与联系</legend>
       <div class="admin-fields-row">
         <label class="admin-field">
           <span>昵称</span>
@@ -71,8 +52,8 @@
         <textarea id="s-links" rows="4" placeholder="GitHub | https://github.com/xxx"><%= linksText %></textarea>
       </label>
 
-      <hr class="admin-divider" />
-      <h2 class="admin-section-title">其他</h2>
+      </fieldset>
+      <fieldset class="admin-panel settings-section"><legend>03 / 展示偏好</legend>
       <div class="admin-fields-row">
         <label class="admin-field">
           <span>首页每页文章数</span>
@@ -84,9 +65,10 @@
         </label>
       </div>
 
-      <div class="admin-actions">
+      </fieldset>
+      <div class="admin-actions sticky-actions">
         <button class="admin-save" id="btn-save" type="submit">保存设置</button>
-        <span class="admin-status" id="status"></span>
+        <span class="admin-status" id="status" role="status" aria-live="polite"></span>
       </div>
     </form>
   </main>

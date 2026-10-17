@@ -3,11 +3,12 @@
 <head>
   <%- include('../partials/head') %>
 </head>
-<body>
+<body class="reading-page">
   <%- include('../partials/header') %>
 
   <main class="container">
     <div class="post-layout">
+      <%- include('../partials/post-toc') %>
       <article class="post note-detail">
         <nav class="note-breadcrumb" aria-label="面包屑">
           <a href="/study">学习笔记</a><span>/</span>
@@ -49,8 +50,6 @@
           <div class="post-nav-next"><% if (next) { %><span class="post-nav-label">同课程下一篇 →</span><a href="<%= next.url %>"><%= next.title %></a><% } %></div>
         </nav>
       </article>
-
-      <aside class="post-toc" id="post-toc"><div class="toc-sticky"><div class="toc-head"><h4 class="toc-title">目录</h4><span class="toc-progress" id="toc-progress">0%</span></div><nav class="toc-nav" id="toc-nav"></nav></div></aside>
     </div>
   </main>
   <div class="read-progress" id="read-progress" aria-hidden="true"><span id="read-progress-bar"></span></div>

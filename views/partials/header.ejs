@@ -1,7 +1,7 @@
 <header class="site-header">
   <div class="container header-inner">
     <a class="brand" href="/" aria-label="<%= site.title %> 首页">
-      <span class="brand-mark" aria-hidden="true"><span></span></span>
+      <span class="brand-mark"><%- include('molecule') %></span>
       <span class="brand-text">
         <strong><%= site.title %></strong>
         <em><%= site.titleEn %></em>
@@ -18,6 +18,9 @@
       <input id="header-search-input" type="search" name="q" placeholder="搜索…" autocomplete="off" aria-label="站内搜索" />
       <div class="header-search-drop" id="header-search-drop" hidden></div>
     </form>
+    <a class="mobile-search" href="/search" aria-label="站内搜索" title="搜索">
+      <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" /><path d="m15.5 15.5 4.5 4.5" /></svg>
+    </a>
     <button class="theme-toggle" id="theme-toggle" type="button" aria-label="切换日间/夜间模式" title="切换主题">
       <span class="icon-sun">◐</span>
     </button>

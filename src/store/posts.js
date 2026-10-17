@@ -6,7 +6,7 @@ import { writeFileAtomic } from './files.js'
 import { POSTS_DIR, DOCUMENTS_DIR } from '../paths.js'
 import { isSafePdfUrl, hasValidPdfFile } from '../uploads.js'
 import { renderMarkdown } from '../render/markdown.js'
-import { stripMarkdown, makeExcerpt, readingTime, slugify } from '../utils.js'
+import { stripMarkdown, makeExcerpt, readingTime, slugify, postCategory } from '../utils.js'
 
 export const NOTE_KINDS = {
   lecture: '课堂',
@@ -337,6 +337,7 @@ class PostStore {
       summary: post.summary || makeExcerpt(this.plain(post)),
       cover: post.cover,
       readingTime: readingTime(this.plain(post)),
+      category: postCategory(post.tags),
       draft: post.draft,
       academicYear: post.academicYear,
       term: post.term,

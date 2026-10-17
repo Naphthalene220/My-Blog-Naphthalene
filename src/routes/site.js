@@ -79,6 +79,21 @@ router.get('/study', (req, res) => {
     kind: NOTE_KINDS[req.query.kind] ? String(req.query.kind) : '',
     tag: String(req.query.tag || ''),
   }
+  function filterUrl(changes = {}) {
+    const params = new URLSearchParams()
+    for (const [key, value] of Object.entries({ ...filters, ...changes })) {
+      if (value !== '' && value != null) params.set(key, String(value))
+    }
+    return `/study${params.toString() ? `?${params}` : ''}`
+  }
+  const activeFilters = Object.entries(filters)
+    .filter(([, value]) => value !== '')
+    .map(([key, value]) => ({
+      key,
+      label: key === 'term' ? `第${value === 1 ? '一' : '二'}学期`
+        : key === 'kind' ? NOTE_KINDS[value] : key === 'tag' ? `#${value}` : String(value),
+      removeUrl: filterUrl({ [key]: '' }),
+    }))
   const allNotes = store.publishedNotes
   const years = [...new Set(allNotes.map((note) => note.academicYear))].sort().reverse()
   const courses = [...new Set(allNotes.map((note) => note.course))].sort((a, b) => a.localeCompare(b, 'zh'))
@@ -89,6 +104,8 @@ router.get('/study', (req, res) => {
     description: '按学年、学期、课程与章节整理的大学学习笔记。',
     archive,
     filters,
+    filterUrl,
+    activeFilters,
     years,
     courses,
     kinds: NOTE_KINDS,

@@ -3,6 +3,7 @@ import { escapeHtml } from './util.js'
 export function initToc() {
   const nav = document.getElementById('toc-nav')
   const aside = document.getElementById('post-toc')
+  const panel = document.getElementById('toc-panel')
   const progressEl = document.getElementById('toc-progress')
   if (!nav) return
 
@@ -11,6 +12,13 @@ export function initToc() {
     if (aside) aside.hidden = true
     return
   }
+
+  if (aside) aside.hidden = false
+  nav.addEventListener('click', (event) => {
+    if (event.target.closest('a') && window.matchMedia('(max-width: 900px)').matches && panel) {
+      panel.open = false
+    }
+  })
 
   const links = headings.map((h, i) => {
     const id = h.id || `heading-${i + 1}`

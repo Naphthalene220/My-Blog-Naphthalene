@@ -3,48 +3,42 @@
 <head>
   <%- include('../partials/head') %>
 </head>
-<body>
+<body class="journal-home">
   <%- include('../partials/header') %>
 
   <main class="container">
-    <section class="hero">
-      <div class="hero-deco" aria-hidden="true">
-        <span class="hero-ring"></span>
-        <span class="hero-slash"></span>
+    <section class="hero journal-masthead">
+      <div class="hero-identity">
+        <p class="hero-kicker"><span class="hero-name">A PERSONAL JOURNAL</span><span class="sep" aria-hidden="true">/</span><span>文字与日常的存放处</span></p>
+        <h1 class="hero-title"><%= site.title %><span class="hero-title-dot">.</span><span class="hero-title-en"><%= site.titleEn %></span></h1>
+        <p class="hero-desc"><%= site.description %></p>
       </div>
-      <p class="hero-kicker"><%= site.titleEn %> <span class="sep">/</span> <%= site.tagline %></p>
-      <h1 class="hero-title"><%= site.title %><span class="hero-title-dot">.</span></h1>
-      <p class="hero-desc"><%= site.description %></p>
-      <div class="hero-rule"></div>
-      <div class="hero-scroll" aria-hidden="true">
-        <span class="hero-scroll-label">下滑</span>
-        <span class="hero-scroll-line"></span>
+      <aside class="hero-note" aria-label="作者的话">
+        <div class="hero-molecule" aria-hidden="true"><%- include('../partials/molecule') %><span>C₁₀H₈</span></div>
+        <blockquote><%= site.footer || site.tagline %></blockquote>
+        <a class="hero-signature" href="/about"><span><%= site.author.name %> 的个人记录</span><span aria-hidden="true">↗</span></a>
+      </aside>
+      <div class="hero-bottom">
+        <p class="hero-topics"><%= site.tagline %></p>
+        <nav class="hero-links" aria-label="浏览内容"><a href="#latest-posts">浏览文章 <span aria-hidden="true">↓</span></a><a href="/study">学习笔记 <span aria-hidden="true">↗</span></a></nav>
       </div>
     </section>
 
-    <section class="section" aria-label="最新文章">
+    <section class="section" id="latest-posts" aria-label="最新文章">
       <div class="section-head">
-        <h2 class="section-title"><span class="idx">01</span>最新文章</h2>
+        <h2 class="section-title"><span class="idx">01 /</span>最近的记录<span class="section-english">RECENT ENTRIES</span></h2>
         <a class="section-more" href="/archive">全部归档 →</a>
       </div>
 
       <% if (featured) { %>
-        <a class="featured reveal" data-reveal href="/posts/<%= featured.slug %>">
-          <div class="featured-media">
-            <% if (featured.cover) { %>
-              <img src="<%= featured.cover %>" alt="<%= featured.title %>" loading="lazy" decoding="async" />
-            <% } else { %>
-              <span class="featured-geo" aria-hidden="true"></span>
-            <% } %>
-          </div>
+        <a class="featured category-<%= featured.category.key %>" href="<%= featured.url %>">
           <div class="featured-body">
-            <div class="post-card-meta">
-              <time datetime="<%= featured.dateISO %>"><%= featured.dateFormatted %></time>
-            </div>
+            <div class="featured-eyebrow"><span class="editorial-label">最新一篇</span><span class="category-label"><%= featured.category.label %></span></div>
             <h3 class="featured-title"><%= featured.title %></h3>
             <p class="featured-summary"><%= featured.summary %></p>
-            <span class="featured-cta">阅读全文 →</span>
+            <div class="featured-bottom"><div class="post-card-meta"><time datetime="<%= featured.dateISO %>"><%= featured.dateFormatted %></time><span class="dot">·</span><span><%= featured.readingTime %> 分钟阅读</span></div><span class="featured-cta">开始阅读 <span class="entry-arrow" aria-hidden="true">↗</span></span></div>
           </div>
+          <div class="featured-media"><%- include('../partials/cover-art', { post: featured, priority: true }) %></div>
         </a>
       <% } %>
 

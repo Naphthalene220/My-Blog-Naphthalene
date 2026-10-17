@@ -1,17 +1,18 @@
 import { csrfHeaders } from './util.js'
+import { showFeedback, readAdminResponse, protectEdits } from './admin-feedback.js'
 
 const $ = (id) => document.getElementById(id)
 const statusEl = $('status')
 
-function setStatus(msg, kind = 'ok') {
-  statusEl.textContent = msg
-  statusEl.className = 'admin-status' + (kind ? ` is-${kind}` : '')
-  clearTimeout(setStatus._t)
-  setStatus._t = setTimeout(() => (statusEl.textContent = ''), 3000)
-}
+const formEl = $('settings-form')
+const saveBtn = $('btn-save')
+const edits = protectEdits(() => JSON.stringify([...formEl.querySelectorAll('input, textarea')].map((field) => field.value)))
+formEl.addEventListener('input', () => showFeedback(statusEl, edits.isDirty() ? '有未保存的修改' : '', ''))
 
 $('settings-form').addEventListener('submit', async (e) => {
   e.preventDefault()
+  if (saveBtn.disabled) return
+  const snapshot = edits.snapshot()
 
   const links = {}
   for (const line of $('s-links').value.split('\n')) {
@@ -38,16 +39,24 @@ $('settings-form').addEventListener('submit', async (e) => {
     },
   }
 
+  saveBtn.disabled = true
+  saveBtn.textContent = '保存中…'
+  edits.setBusy(true)
+  showFeedback(statusEl, '正在保存…', 'busy')
   try {
     const r = await fetch('/admin/settings', {
       method: 'POST',
       headers: csrfHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify(payload),
     })
-    const data = await r.json()
-    if (!r.ok) return setStatus(data.error || '保存失败', 'err')
-    setStatus('已保存，立即生效')
+    await readAdminResponse(r)
+    edits.markSaved(snapshot)
+    showFeedback(statusEl, edits.isDirty() ? '已保存；仍有新修改未保存' : '设置已保存，立即生效')
   } catch (err) {
-    setStatus('保存失败：' + err.message, 'err')
+    showFeedback(statusEl, err.message, 'err')
+  } finally {
+    saveBtn.disabled = false
+    saveBtn.textContent = '保存设置'
+    edits.setBusy(false)
   }
 })

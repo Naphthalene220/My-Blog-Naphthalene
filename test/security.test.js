@@ -63,3 +63,12 @@ test('CSRF 拒绝缺失、错误及同字符长度的多字节令牌', () => {
   }, {}, () => { advanced = true })
   assert.equal(advanced, true)
 })
+
+
+test('Markdown 表格提供独立滚动区域且继续转义不可信内容', () => {
+  const html = renderMarkdown('| 标题 | 内容 |\n| --- | --- |\n| A | <img src=x onerror=alert(1)> |')
+  assert.match(html, /class="table-scroll" role="region"[^>]+tabindex="0"><table>/)
+  assert.match(html, /<\/table><\/div>/)
+  assert.doesNotMatch(html, /<img/)
+  assert.match(html, /&lt;img/)
+})

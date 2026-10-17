@@ -23,6 +23,9 @@ const md = new MarkdownIt({
 
 md.use(markdownItKatex, { throwOnError: false, errorColor: '#cc0000' })
 
+md.renderer.rules.table_open = () => '<div class="table-scroll" role="region" aria-label="表格，可横向滚动" tabindex="0"><table>\n'
+md.renderer.rules.table_close = () => '</table></div>\n'
+
 // 自定义图片画廊：将「只含图片的段落」渲染为画廊 / 单图。
 // 语法：连续书写多张 ![](src) 即自动组成 gallery；单张则渲染为 photo。
 function imageTokensInPara(tokens, i) {

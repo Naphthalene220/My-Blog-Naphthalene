@@ -66,3 +66,15 @@ export function makeExcerpt(plainText, len = 160) {
   const t = plainText.replace(/\s+/g, ' ').trim()
   return t.length > len ? t.slice(0, len) + '…' : t
 }
+
+export function postCategory(tags = []) {
+  const categories = [
+    { key: 'photo', label: '摄影', symbol: '◉', tags: ['摄影', '构图', '照片'] },
+    { key: 'travel', label: '游记', symbol: '△', tags: ['旅行', '游记', '徒步'] },
+    { key: 'code', label: '技术', symbol: '</>', tags: ['技术', '编程', '代码', 'markdown'] },
+  ]
+  const normalized = tags.map((tag) => String(tag).toLowerCase())
+  const category = categories.find((item) => item.tags.some((tag) => normalized.includes(tag)))
+  return category ? { key: category.key, label: category.label, symbol: category.symbol }
+    : { key: 'essay', label: '随笔', symbol: '≋' }
+}

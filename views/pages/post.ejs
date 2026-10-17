@@ -3,12 +3,13 @@
 <head>
   <%- include('../partials/head') %>
 </head>
-<body>
+<body class="reading-page">
   <%- include('../partials/header') %>
 
   <main class="container">
     <div class="post-layout">
-      <article class="post">
+      <%- include('../partials/post-toc') %>
+      <article class="post category-<%= post.category.key %>">
         <header class="post-header">
           <div class="post-kicker">
             <time datetime="<%= post.dateISO %>"><%= post.dateFormatted %></time>
@@ -44,16 +45,6 @@
           </div>
         </nav>
       </article>
-
-      <aside class="post-toc" id="post-toc">
-        <div class="toc-sticky">
-          <div class="toc-head">
-            <h4 class="toc-title">目录</h4>
-            <span class="toc-progress" id="toc-progress">0%</span>
-          </div>
-          <nav class="toc-nav" id="toc-nav"></nav>
-        </div>
-      </aside>
     </div>
   </main>
 

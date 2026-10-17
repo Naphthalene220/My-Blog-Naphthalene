@@ -99,6 +99,12 @@ test('接口组合筛选、搜索转义、元信息及错误响应保持一致',
     assert.ok(detail.includes(`<link rel="canonical" href="${env.baseUrl}/posts/${slugs[0]}"`))
     assert.match(detail, /property="og:type" content="article"/)
     assert.match(detail, /name="description" content="只有正文"/)
+    const studyHtml = await (await fetch(`${base}/study?year=2026-2027&course=Linear&kind=lecture`)).text()
+    assert.match(studyHtml, /id="study-filter-panel" data-collapse-at="640"/)
+    assert.match(studyHtml, /aria-label="移除筛选：Linear"/)
+    assert.match(studyHtml, /href="\/study\?year=2026-2027&amp;kind=lecture" aria-label="移除筛选：Linear"/)
+    assert.match(detail, /class="mobile-search" href="\/search"/)
+    assert.match(detail, /id="toc-panel" data-collapse-at="900"/)
     assert.equal((await fetch(`${base}/posts/${slugs[2]}`)).status, 404)
     assert.equal((await fetch(`${base}/api/posts/${slugs[2]}`)).status, 404)
     const malformed = await fetch(`${base}/admin/posts`, {
