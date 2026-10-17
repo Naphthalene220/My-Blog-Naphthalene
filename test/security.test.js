@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { isSafeSlug } from '../src/store/posts.js'
 import { renderMarkdown } from '../src/render/markdown.js'
+import { requireCsrf } from '../src/auth.js'
 import { allowedImageType, hasValidImageSignature } from '../src/uploads.js'
 
 test('slug 只能使用安全的文件名字符', () => {
@@ -39,4 +40,26 @@ test('未配置 ADMIN_PASSWORD 时空密码也不能登录', () => {
     env: { ...process.env, ADMIN_PASSWORD: '' },
   })
   assert.equal(result.status, 0, result.stderr?.toString())
+})
+
+
+test('CSRF 拒绝缺失、错误及同字符长度的多字节令牌', () => {
+  for (const token of ['', 'x'.repeat(64), '中'.repeat(64)]) {
+    let status
+    let advanced = false
+    const response = {
+      status(code) { status = code; return this },
+      json(body) { assert.equal(body.error, 'invalid_csrf_token') },
+    }
+    requireCsrf({
+      get: () => token, body: {}, session: { csrfToken: 'a'.repeat(64) }, is: () => true,
+    }, response, () => { advanced = true })
+    assert.equal(status, 403)
+    assert.equal(advanced, false)
+  }
+  let advanced = false
+  requireCsrf({
+    get: () => 'a'.repeat(64), session: { csrfToken: 'a'.repeat(64) },
+  }, {}, () => { advanced = true })
+  assert.equal(advanced, true)
 })

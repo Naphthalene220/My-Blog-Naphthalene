@@ -2,7 +2,7 @@ import { Router } from 'express'
 import { store, NOTE_KINDS } from '../store/posts.js'
 import { searchIndex } from '../store/search.js'
 import { readPage } from '../store/pages.js'
-import { site } from '../config.js'
+import { site, env } from '../config.js'
 
 const router = Router()
 
@@ -31,6 +31,7 @@ function renderHome(req, res) {
     posts,
     featured: posts[0] || null,
     pagination: pg,
+    canonicalUrl: `${env.baseUrl}/${pg.page > 1 ? `?page=${pg.page}` : ''}`,
   })
 }
 
@@ -46,7 +47,9 @@ router.get('/posts/:slug', (req, res, next) => {
   const { prev: prevPost, next: nextPost } = store.neighbors(post.slug)
   res.render('pages/post', {
     pageTitle: post.title,
-    description: post.summary || '',
+    description: store.toListModel(post).summary,
+    socialType: 'article',
+    socialImage: post.cover,
     post: store.toDetailModel(post),
     prev: prevPost ? store.toListModel(prevPost) : null,
     next: nextPost ? store.toListModel(nextPost) : null,
@@ -59,7 +62,9 @@ router.get('/notes/:slug', (req, res, next) => {
   const { prev, next: nextNote } = store.noteNeighbors(note.slug)
   res.render('pages/note', {
     pageTitle: note.title,
-    description: note.summary || '',
+    description: store.toListModel(note).summary,
+    socialType: 'article',
+    socialImage: note.cover,
     note: store.toDetailModel(note),
     prev: prev ? store.toListModel(prev) : null,
     next: nextNote ? store.toListModel(nextNote) : null,

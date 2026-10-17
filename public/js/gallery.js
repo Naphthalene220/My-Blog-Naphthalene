@@ -17,18 +17,24 @@ export function initGallery() {
   const img = box.querySelector('img')
   const caption = box.querySelector('.lightbox-caption')
   let idx = 0
+  let previousFocus = null
+  const controls = [...box.querySelectorAll('button')]
 
   const open = (i) => {
     idx = (i + items.length) % items.length
     const a = items[idx]
+    if (!box.classList.contains('is-open')) previousFocus = document.activeElement
     img.src = a.getAttribute('href')
+    img.alt = a.querySelector('img')?.alt || ''
     caption.textContent = a.getAttribute('data-caption') || ''
     box.classList.add('is-open')
     document.body.style.overflow = 'hidden'
+    box.querySelector('.lightbox-close').focus()
   }
   const close = () => {
     box.classList.remove('is-open')
     document.body.style.overflow = ''
+    previousFocus?.focus()
   }
 
   items.forEach((a, i) =>
@@ -51,6 +57,11 @@ export function initGallery() {
   })
   document.addEventListener('keydown', (e) => {
     if (!box.classList.contains('is-open')) return
+    if (e.key === 'Tab') {
+      e.preventDefault()
+      const index = controls.indexOf(document.activeElement)
+      controls[(index + (e.shiftKey ? -1 : 1) + controls.length) % controls.length].focus()
+    }
     if (e.key === 'Escape') close()
     if (e.key === 'ArrowLeft') open(idx - 1)
     if (e.key === 'ArrowRight') open(idx + 1)

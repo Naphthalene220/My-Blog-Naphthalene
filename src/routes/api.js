@@ -17,8 +17,9 @@ router.get('/posts', (req, res) => {
   let list = store.publishedPosts
   if (tag) list = store.byTag(String(tag))
   if (q) {
-    const hits = searchIndex.search(String(q), 50, { type: 'post' })
-    list = hits.map((h) => store.getPost(h.post.slug)).filter(Boolean)
+    const allowed = new Set(list.map((post) => post.slug))
+    const hits = searchIndex.search(String(q), store.publishedPosts.length, { type: 'post' })
+    list = hits.map((h) => store.getPost(h.post.slug)).filter((post) => post && allowed.has(post.slug))
   }
   const pg = paginated(list, page)
   const items = pg.items.map((post) => store.toListModel(post))
@@ -48,7 +49,7 @@ router.get('/notes', (req, res) => {
   if (req.query.q) {
     const allowed = new Set(list.map((note) => note.slug))
     list = searchIndex
-      .search(String(req.query.q), 100, { type: 'note' })
+      .search(String(req.query.q), store.publishedNotes.length, { type: 'note' })
       .map((hit) => store.getNote(hit.post.slug))
       .filter((note) => note && allowed.has(note.slug))
   }

@@ -1,4 +1,5 @@
 import fs from 'node:fs'
+import { writeFileAtomic } from './files.js'
 import path from 'node:path'
 import { PAGES_DIR } from '../paths.js'
 import { renderMarkdown } from '../render/markdown.js'
@@ -14,5 +15,5 @@ export function readPage(name) {
 
 export function writePage(name, source) {
   fs.mkdirSync(PAGES_DIR, { recursive: true })
-  fs.writeFileSync(path.join(PAGES_DIR, `${name}.md`), String(source ?? ''), 'utf8')
+  writeFileAtomic(path.join(PAGES_DIR, `${name}.md`), String(source ?? ''))
 }

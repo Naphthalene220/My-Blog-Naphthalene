@@ -139,7 +139,18 @@ test('后台上传 PDF、保存和重新编辑笔记，前台可预览、下载�
     assert.equal((await save(metadata)).status, 200)
     assert.equal(store.getNote(slug).pdf, url)
     const edit = await request(`/admin/posts/${slug}`, { headers: { Cookie: cookie } })
-    assert.equal((await edit.json()).post.pdf, url)
+    const editedPost = (await edit.json()).post
+    assert.equal(editedPost.pdf, url)
+    assert.equal(typeof editedPost.revision, 'string')
+    const updated = await save({ ...metadata, revision: editedPost.revision, content: '新版正文' })
+    assert.equal(updated.status, 200)
+    const updatedBody = await updated.json()
+    assert.notEqual(updatedBody.revision, editedPost.revision)
+    assert.equal((await save({ ...metadata, revision: editedPost.revision })).status, 409)
+    assert.equal(store.getNote(slug).source.trim(), '新版正文')
+    assert.equal((await save({ ...metadata, slug: '', title: `${slug}-new` })).status, 200)
+    files.push(store.getRaw(`${slug}-new`).file)
+    assert.equal((await save({ ...metadata, slug: '', title: `${slug}-new` })).status, 409)
     const detail = await (await request(`/notes/${slug}`)).text()
     assert.match(detail, /class="note-pdf-viewer"/)
     assert.match(detail, /download>下载 PDF/)
@@ -174,6 +185,8 @@ test('后台上传 PDF、保存和重新编辑笔记，前台可预览、下载�
     store.deletePost(slug)
     searchIndex.rebuild()
     for (const file of files) fs.rmSync(file, { force: true })
+    store.reload()
+    searchIndex.rebuild()
     env.adminPassword = previousPassword
     await new Promise((resolve) => {
       server.close(resolve)

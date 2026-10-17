@@ -36,12 +36,12 @@ export function attachCsrfToken(req, res, next) {
 }
 
 export function requireCsrf(req, res, next) {
-  const supplied = String(req.get('x-csrf-token') || req.body?._csrf || '')
-  const expected = String(req.session?.csrfToken || '')
+  const supplied = Buffer.from(String(req.get('x-csrf-token') || req.body?._csrf || ''))
+  const expected = Buffer.from(String(req.session?.csrfToken || ''))
   const valid =
     supplied.length === expected.length &&
     supplied.length > 0 &&
-    crypto.timingSafeEqual(Buffer.from(supplied), Buffer.from(expected))
+    crypto.timingSafeEqual(supplied, expected)
   if (valid) return next()
   if (req.is('application/json') || req.get('x-csrf-token')) {
     return res.status(403).json({ error: 'invalid_csrf_token' })

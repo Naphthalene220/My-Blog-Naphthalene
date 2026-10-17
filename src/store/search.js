@@ -2,7 +2,7 @@ import { store, NOTE_KINDS } from './posts.js'
 import { escapeHtml } from '../utils.js'
 
 // 分词：拉丁/数字按词，中文按单字 + 二元组，兼顾短查询与长词。
-function tokenize(text) {
+function tokenize(text, query = false) {
   const tokens = new Map()
   const add = (t) => {
     if (t) tokens.set(t, (tokens.get(t) || 0) + 1)
@@ -10,8 +10,10 @@ function tokenize(text) {
   for (const m of String(text).toLowerCase().matchAll(/[a-z0-9]+/g)) add(m[0])
   for (const m of String(text).matchAll(/[\u4e00-\u9fff]+/g)) {
     const run = m[0]
-    if (run.length <= 2) add(run)
-    else for (let i = 0; i < run.length - 1; i++) add(run.slice(i, i + 2))
+    if (!query || run.length === 1) {
+      for (const character of run) add(character)
+    }
+    for (let i = 0; i < run.length - 1; i++) add(run.slice(i, i + 2))
   }
   return tokens
 }
@@ -43,11 +45,8 @@ class SearchIndex {
         },
       }
       this.docs.set(post.slug, doc)
-      const seen = new Set()
       for (const [field, toks] of Object.entries(doc.fields)) {
         for (const token of toks.keys()) {
-          if (seen.has(token)) continue
-          seen.add(token)
           if (!this.index.has(token)) this.index.set(token, [])
           this.index.get(token).push({ slug: post.slug, field })
         }
@@ -57,14 +56,14 @@ class SearchIndex {
 
   search(query, limit = 20, filters = {}) {
     if (!query || !String(query).trim()) return []
-    const qTokens = [...tokenize(query).keys()]
+    const qTokens = [...tokenize(query, true).keys()]
     if (!qTokens.length) return []
     const N = Math.max(1, this.docs.size)
     const scores = new Map()
     for (const token of qTokens) {
       const postings = this.index.get(token)
       if (!postings) continue
-      const idf = Math.log(1 + N / postings.length)
+      const idf = Math.log(1 + N / new Set(postings.map((posting) => posting.slug)).size)
       for (const { slug, field } of postings) {
         const doc = this.docs.get(slug)
         if (!doc) continue
@@ -103,7 +102,7 @@ class SearchIndex {
         break
       }
     }
-    if (idx === -1) return doc.title
+    if (idx === -1) return escapeHtml(doc.title)
     const start = Math.max(0, idx - 40)
     const end = Math.min(text.length, idx + term.length + 60)
     const head = start > 0 ? '…' : ''

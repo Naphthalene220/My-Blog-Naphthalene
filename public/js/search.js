@@ -6,6 +6,8 @@ export function initSearch() {
   if (!input || !drop) return
 
   let timer = null
+  let controller = null
+  let requestId = 0
 
   function render(list, q) {
     if (!list.length) {
@@ -35,19 +37,27 @@ export function initSearch() {
 
   function closeDrop() {
     drop.hidden = true
+    clearTimeout(timer)
+    controller?.abort()
+    requestId += 1
   }
 
   input.addEventListener('input', () => {
     clearTimeout(timer)
+    controller?.abort()
+    const id = ++requestId
     const q = input.value.trim()
     if (!q) {
       closeDrop()
       return
     }
     timer = setTimeout(async () => {
+      controller = new AbortController()
       try {
-        const r = await fetch(`/api/search?q=${encodeURIComponent(q)}`)
+        const r = await fetch(`/api/search?q=${encodeURIComponent(q)}`, { signal: controller.signal })
+        if (!r.ok) return
         const data = await r.json()
+        if (id !== requestId || input.value.trim() !== q) return
         render(data.results || [], q)
         openDrop()
       } catch (e) {

@@ -35,6 +35,33 @@ const courseCombobox = $('course-combobox')
 const courseEmpty = courseOptions.querySelector('[data-course-empty]')
 
 let currentSlug = ''
+let currentRevision = null
+let savedSnapshot = ''
+let saving = false
+
+function editorSnapshot() {
+  return JSON.stringify(Object.entries(form)
+    .filter(([key]) => key !== 'slug')
+    .map(([key, field]) => [key, field.type === 'checkbox' ? field.checked : field.value]))
+}
+
+function hasUnsavedChanges() {
+  return savedSnapshot !== editorSnapshot()
+}
+
+function canLeaveEditor() {
+  if (saving || pdfUploading) {
+    setStatus('请等待保存或上传完成', 'err')
+    return false
+  }
+  return !hasUnsavedChanges() || window.confirm('当前内容尚未保存，确定放弃修改？')
+}
+
+window.addEventListener('beforeunload', (event) => {
+  if (!hasUnsavedChanges() && !saving && !pdfUploading) return
+  event.preventDefault()
+  event.returnValue = ''
+})
 let uploadMode = 'inline' // 'inline' | 'cover'
 let activeCourseIndex = -1
 let editorRevision = 0
@@ -69,6 +96,7 @@ function toggleNoteFields() {
 function clearForm() {
   editorRevision += 1
   currentSlug = ''
+  currentRevision = null
   form.slug.value = ''
   form.type.value = 'post'
   form.title.value = ''
@@ -90,6 +118,7 @@ function clearForm() {
   deleteBtn.hidden = true
   setActiveItem(null)
   form.title.focus()
+  savedSnapshot = editorSnapshot()
 }
 
 function setActiveItem(slug) {
@@ -99,10 +128,21 @@ function setActiveItem(slug) {
 }
 
 async function loadPost(slug) {
-  editorRevision += 1
-  const r = await fetch(`/admin/posts/${encodeURIComponent(slug)}`)
-  if (!r.ok) return setStatus('加载失败', 'err')
-  const { post } = await r.json()
+  if (!canLeaveEditor()) return
+  const revision = ++editorRevision
+  const snapshot = editorSnapshot()
+  let post
+  try {
+    const r = await fetch(`/admin/posts/${encodeURIComponent(slug)}`)
+    if (!r.ok) throw new Error('加载失败')
+    post = (await r.json()).post
+  } catch (error) {
+    if (revision === editorRevision) setStatus('加载失败，请重试', 'err')
+    return
+  }
+  if (revision !== editorRevision) return
+  if (snapshot !== editorSnapshot()) return setStatus('加载期间内容有修改，已保留当前编辑', 'err')
+  currentRevision = post.revision
   currentSlug = post.slug
   form.slug.value = post.slug
   form.type.value = post.type || 'post'
@@ -124,11 +164,13 @@ async function loadPost(slug) {
   toggleNoteFields()
   deleteBtn.hidden = false
   setActiveItem(post.slug)
+  savedSnapshot = editorSnapshot()
 }
 
 function collect() {
   return {
     slug: currentSlug || '',
+    revision: currentRevision,
     type: form.type.value,
     pdf: form.type.value === 'note' ? form.pdf.value : '',
     title: form.title.value.trim(),
@@ -239,6 +281,7 @@ function moveCourseSelection(direction) {
 }
 
 async function save() {
+  if (saving) return
   if (pdfUploading) return setStatus('请等待 PDF 上传完成再保存', 'err')
   const data = collect()
   if (!data.title) return setStatus('请填写标题', 'err')
@@ -246,6 +289,9 @@ async function save() {
     if (!/^\d{4}-\d{4}$/.test(data.academicYear)) return setStatus('请填写正确的学年', 'err')
     if (!data.course) return setStatus('请填写课程名称', 'err')
   }
+  const snapshot = editorSnapshot()
+  editorRevision += 1
+  saving = true
   try {
     const r = await fetch('/admin/posts', {
       method: 'POST',
@@ -255,6 +301,8 @@ async function save() {
     const res = await r.json()
     if (!r.ok) return setStatus(res.error || '保存失败', 'err')
     currentSlug = res.slug
+    currentRevision = res.revision
+    savedSnapshot = snapshot
     form.slug.value = res.slug
     deleteBtn.hidden = false
     upsertListItem({
@@ -269,10 +317,13 @@ async function save() {
     setStatus('已保存')
   } catch (e) {
     setStatus('保存失败：' + e.message, 'err')
+  } finally {
+    saving = false
   }
 }
 
 async function remove() {
+  if (saving || pdfUploading) return setStatus('请等待保存或上传完成', 'err')
   if (!currentSlug) return
   if (!window.confirm(`确认删除「${form.title.value || currentSlug}」？此操作不可恢复。`)) return
   const r = await fetch(`/admin/posts/${encodeURIComponent(currentSlug)}`, {
@@ -308,12 +359,14 @@ function insertAtCursor(text) {
 
 async function handleFile(file) {
   if (!file) return
+  const revision = editorRevision
   const fd = new FormData()
   fd.append('file', file)
   setStatus('上传中…')
   const r = await fetch('/admin/upload', { method: 'POST', headers: csrfHeaders(), body: fd })
   const data = await r.json()
   if (!r.ok) return setStatus(data.error || '上传失败', 'err')
+  if (revision !== editorRevision) return
   if (uploadMode === 'cover') {
     form.cover.value = data.url
   } else {
@@ -360,7 +413,9 @@ $('btn-remove-pdf').addEventListener('click', () => {
   form.pdf.value = ''
   setStatus('附件已移除，请保存笔记')
 })
-$('btn-new').addEventListener('click', clearForm)
+$('btn-new').addEventListener('click', () => {
+  if (canLeaveEditor()) clearForm()
+})
 $('btn-save').addEventListener('click', (e) => {
   e.preventDefault()
   save()

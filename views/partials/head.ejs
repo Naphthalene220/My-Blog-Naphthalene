@@ -2,6 +2,20 @@
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title><%= (pageTitle && pageTitle !== site.title) ? pageTitle + ' · ' + site.title : site.title %></title>
 <meta name="description" content="<%= description || site.description %>" />
+<% if (typeof canonicalUrl !== 'undefined') { %>
+<link rel="canonical" href="<%= canonicalUrl %>" />
+<meta property="og:url" content="<%= canonicalUrl %>" />
+<% } %>
+<meta property="og:title" content="<%= pageTitle || site.title %>" />
+<meta property="og:description" content="<%= description || site.description %>" />
+<meta property="og:site_name" content="<%= site.title %>" />
+<meta property="og:type" content="<%= typeof socialType === 'undefined' ? 'website' : socialType %>" />
+<% if (typeof socialImage !== 'undefined' && socialImage && /^(https?:\/\/|\/(?!\/))/.test(socialImage)) { %>
+<meta property="og:image" content="<%= socialImage.startsWith('/') ? env.baseUrl + socialImage : socialImage %>" />
+<% } %>
+<% if ((typeof path !== 'undefined' && path === '/search') || (typeof errorCode !== 'undefined') || pageTitle.startsWith('404')) { %>
+<meta name="robots" content="noindex, follow" />
+<% } %>
 <meta name="author" content="<%= site.author.name %>" />
 <meta name="color-scheme" content="light dark" />
 <link rel="alternate" type="application/rss+xml" title="<%= site.title %> RSS" href="/feed.xml" />

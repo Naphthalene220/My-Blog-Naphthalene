@@ -1,4 +1,5 @@
 import path from 'node:path'
+import fs from 'node:fs'
 
 const TYPES = {
   '.jpg': 'image/jpeg',
@@ -51,4 +52,19 @@ export function hasValidImageSignature(buffer, ext) {
     return brands.includes('avif') || brands.includes('avis')
   }
   return false
+}
+
+// 仅读取头尾标记，保存大附件笔记时不将整个 PDF 载入内存。
+export function hasValidPdfFile(file) {
+  const descriptor = fs.openSync(file, 'r')
+  try {
+    const size = fs.fstatSync(descriptor).size
+    const head = Buffer.alloc(Math.min(10, size))
+    const tail = Buffer.alloc(Math.min(1024, size))
+    fs.readSync(descriptor, head, 0, head.length, 0)
+    fs.readSync(descriptor, tail, 0, tail.length, Math.max(0, size - tail.length))
+    return hasValidPdfSignature(Buffer.concat([head, tail]))
+  } finally {
+    fs.closeSync(descriptor)
+  }
 }

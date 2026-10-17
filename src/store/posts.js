@@ -1,8 +1,10 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import matter from 'gray-matter'
+import { createHash } from 'node:crypto'
+import { writeFileAtomic } from './files.js'
 import { POSTS_DIR, DOCUMENTS_DIR } from '../paths.js'
-import { isSafePdfUrl, hasValidPdfSignature } from '../uploads.js'
+import { isSafePdfUrl, hasValidPdfFile } from '../uploads.js'
 import { renderMarkdown } from '../render/markdown.js'
 import { stripMarkdown, makeExcerpt, readingTime, slugify } from '../utils.js'
 
@@ -75,6 +77,7 @@ function parsePost(file) {
     chapterOrder: normalizeChapterOrder(data.chapterOrder),
     noteKind: NOTE_KINDS[data.noteKind] ? data.noteKind : '',
     pdf: type === 'note' && isSafePdfUrl(data.pdf) ? data.pdf : '',
+    revision: createHash('sha256').update(raw).digest('hex'),
     source: content || '',
     file,
     _plain: null,
@@ -358,6 +361,17 @@ class PostStore {
   savePost(input, body) {
     const existing = input.slug ? this.posts.get(input.slug) : null
     const slug = String(input.slug || slugify(input.title)).trim()
+    if (!input.slug && (this.posts.has(slug) || fs.existsSync(path.join(POSTS_DIR, `${slug}.md`)))) {
+      const err = new Error('同名内容已存在，请修改标题后再新建')
+      err.code = 'POST_CONFLICT'
+      throw err
+    }
+    if (input.revision != null && (!existing || !fs.existsSync(existing.file) ||
+      createHash('sha256').update(fs.readFileSync(existing.file)).digest('hex') !== input.revision)) {
+      const err = new Error('内容已被其他窗口修改或删除，请保留当前正文并重新加载后再保存')
+      err.code = 'POST_CONFLICT'
+      throw err
+    }
     if (!isSafeSlug(slug)) {
       const err = new Error('slug 只能包含文字、数字、连字符和下划线，且不超过 120 个字符')
       err.code = 'INVALID_SLUG'
@@ -371,11 +385,22 @@ class PostStore {
       throw err
     }
 
+    if (existing && existing.file !== file && fs.existsSync(file)) {
+      const err = new Error('目标文件已存在，无法覆盖其他内容')
+      err.code = 'POST_CONFLICT'
+      throw err
+    }
+
     const date = input.date
       ? new Date(input.date)
       : existing
         ? existing.date
         : new Date()
+    if (Number.isNaN(date.getTime())) {
+      const err = new Error('请输入有效的文章日期')
+      err.code = 'INVALID_POST'
+      throw err
+    }
     const ymd = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
 
     const requestedType = input.type ?? existing?.type ?? 'post'
@@ -414,7 +439,7 @@ class PostStore {
           throw err
         }
         const pdfFile = path.join(DOCUMENTS_DIR, path.basename(pdf))
-        if (!fs.existsSync(pdfFile) || !hasValidPdfSignature(fs.readFileSync(pdfFile))) {
+        if (!fs.existsSync(pdfFile) || !hasValidPdfFile(pdfFile)) {
           const err = new Error('PDF 文件不存在或格式不正确，请重新上传')
           err.code = 'INVALID_POST'
           throw err
@@ -425,7 +450,7 @@ class PostStore {
     if (input.updated) data.updated = input.updated
 
     fs.mkdirSync(POSTS_DIR, { recursive: true })
-    fs.writeFileSync(file, matter.stringify(String(body ?? ''), data), 'utf8')
+    writeFileAtomic(file, matter.stringify(String(body ?? ''), data), { exclusive: !existing })
 
     // 如果 slug 变更，删除旧文件
     if (existing && existing.file !== file && fs.existsSync(existing.file)) {

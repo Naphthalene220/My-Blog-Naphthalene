@@ -10,7 +10,7 @@ import { renderMarkdown } from '../render/markdown.js'
 import { verifyPassword, requireAuth, requireCsrf } from '../auth.js'
 import { IMAGES_DIR, UPLOADS_DIR, DOCUMENTS_DIR } from '../paths.js'
 import { site, writeSiteConfig } from '../config.js'
-import { allowedImageType, hasValidImageSignature, allowedPdfType, hasValidPdfSignature } from '../uploads.js'
+import { allowedImageType, hasValidImageSignature, allowedPdfType, hasValidPdfFile } from '../uploads.js'
 
 const router = Router()
 
@@ -102,7 +102,10 @@ router.post('/upload', requireAuth, requireCsrf, uploadOne, (req, res) => {
 
 // ---------- 学习笔记 PDF 上传 ----------
 const pdfUpload = multer({
-  storage: multer.memoryStorage(),
+  storage: multer.diskStorage({
+    destination: (req, file, cb) => fs.mkdir(DOCUMENTS_DIR, { recursive: true }, (err) => cb(err, DOCUMENTS_DIR)),
+    filename: (req, file, cb) => cb(null, `.upload-${randomUUID()}`),
+  }),
   // Busboy 在达到 fileSize 时触发限制，多留一个字节以允许恰好 100 MB。
   limits: { fileSize: 100 * 1024 * 1024 + 1, files: 1, fields: 0 },
   fileFilter: (req, file, cb) => {
@@ -117,16 +120,17 @@ router.post('/upload-pdf', requireAuth, requireCsrf, (req, res, next) => {
       error: err.code === 'LIMIT_FILE_SIZE' ? 'PDF 文件不能超过 100 MB' : err.message,
     })
     if (!req.file) return res.status(400).json({ error: '没有收到文件' })
-    if (!hasValidPdfSignature(req.file.buffer)) {
-      return res.status(400).json({ error: '文件内容与 PDF 格式不符' })
-    }
     try {
+      if (!hasValidPdfFile(req.file.path)) {
+        return res.status(400).json({ error: '文件内容与 PDF 格式不符' })
+      }
       const filename = `${randomUUID()}.pdf`
-      fs.mkdirSync(DOCUMENTS_DIR, { recursive: true })
-      fs.writeFileSync(path.join(DOCUMENTS_DIR, filename), req.file.buffer, { flag: 'wx' })
+      fs.renameSync(req.file.path, path.join(DOCUMENTS_DIR, filename))
       res.json({ url: `/content/documents/${filename}` })
     } catch (error) {
       next(error)
+    } finally {
+      fs.rmSync(req.file.path, { force: true })
     }
   })
 })
@@ -166,6 +170,7 @@ router.get('/posts/:slug', requireAuth, (req, res) => {
   res.json({
     post: {
       slug: post.slug,
+      revision: post.revision,
       type: post.type,
       title: post.title,
       date: dateFormatted(post.date),
@@ -194,6 +199,7 @@ router.post('/posts', requireAuth, requireCsrf, (req, res) => {
     post = store.savePost(
       {
         slug: b.slug,
+        revision: b.revision,
         type: b.type,
         title: b.title,
         date: b.date,
@@ -214,13 +220,16 @@ router.post('/posts', requireAuth, requireCsrf, (req, res) => {
       b.content,
     )
   } catch (err) {
+    if (err.code === 'POST_CONFLICT' || err.code === 'EEXIST') {
+      return res.status(409).json({ error: err.code === 'EEXIST' ? '同名内容已存在' : err.message })
+    }
     if (err.code === 'INVALID_SLUG' || err.code === 'INVALID_POST') {
       return res.status(400).json({ error: err.message })
     }
     throw err
   }
   searchIndex.rebuild()
-  res.json({ ok: true, slug: post.slug })
+  res.json({ ok: true, slug: post.slug, revision: post.revision })
 })
 
 router.delete('/posts/:slug', requireAuth, requireCsrf, (req, res) => {

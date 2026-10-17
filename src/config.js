@@ -1,6 +1,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import dotenv from 'dotenv'
+import { writeFileAtomic } from './store/files.js'
 import { CONFIG_DIR, ROOT } from './paths.js'
 
 dotenv.config({ path: path.join(ROOT, '.env') })
@@ -24,12 +25,12 @@ export function reloadSite() {
 }
 
 export function writeSiteConfig(nextSite) {
-  fs.writeFileSync(SITE_FILE, JSON.stringify(nextSite, null, 2) + '\n', 'utf8')
+  writeFileAtomic(SITE_FILE, JSON.stringify(nextSite, null, 2) + '\n')
   return reloadSite()
 }
 
 // 静态资源版本号：修改 public/ 下的 CSS/JS 后 +1，用于破坏浏览器缓存。
-export const assetVersion = '11'
+export const assetVersion = '12'
 
 export const env = {
   isProduction: process.env.NODE_ENV === 'production',
