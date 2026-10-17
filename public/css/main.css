@@ -2130,11 +2130,13 @@ a.tag:hover {
 .art-photo-frame img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .art-essay { background: #e9e3d5; color: #4c5141; }
 .art-essay::after { content: ""; position: absolute; right: 22px; top: 45px; bottom: 44px; border-right: 2px solid #b75e49; }
-.art-essay-title { position: absolute; left: 26px; top: 30%; max-width: 72%; font-size: 29px; line-height: 1.5; font-family: var(--font-editorial); font-weight: 600; overflow-wrap: anywhere; max-height: 48%; overflow: hidden; }
+.art-essay-sketch { position: absolute; top: 42px; left: 24px; width: calc(100% - 60px); height: calc(100% - 84px); }
+.art-essay-paper { fill: #f6f1e7; }
 .cover-art { transition: filter 0.25s ease; }
 .post-card:hover .cover-art { filter: brightness(1.03); }
 [data-theme="dark"] .art-travel { background: #273e30; color: #bbcfb1; }
 [data-theme="dark"] .art-essay { background: #37392d; color: #e2decb; }
+[data-theme="dark"] .art-essay-paper { fill: #454839; }
 
 /* ---------- 平板与手机 ---------- */
 @media (max-width: 900px) {
@@ -2220,7 +2222,7 @@ a.tag:hover {
   .post-card-summary { min-height: 0; }
   .art-topline { top: 14px; }
   .art-bottomline { bottom: 14px; }
-  .art-travel-title, .art-essay-title { font-size: 25px; }
+  .art-travel-title { font-size: 25px; }
   .art-photo-frame { top: 35px; bottom: 35px; }
   .post-row { flex-wrap: wrap; gap: 6px 12px; }
   .post-row time { min-width: 0; }
