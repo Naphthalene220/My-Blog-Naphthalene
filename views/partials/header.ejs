@@ -1,6 +1,11 @@
 <header class="site-header">
   <div class="header-inner">
     <%- include('brand') %>
+    <% const showReadingNav = typeof reading !== 'undefined' && reading %>
+    <% if (showReadingNav) { %>
+      <details class="reading-nav">
+        <summary>站点导航<%- include('nav-chevron') %></summary>
+    <% } %>
     <nav class="site-nav" aria-label="主导航">
       <% for (const [href, icon, label, detail] of [
         ['/', '~/', '博客', '/posts'],
@@ -21,6 +26,9 @@
       <input id="header-search-input" type="search" name="q" placeholder="搜索" autocomplete="off" aria-label="站内搜索" />
       <div class="header-search-drop" id="header-search-drop" hidden></div>
     </form>
-    <% if (typeof reading !== 'undefined' && reading) { %><%- include('post-toc') %><% } %>
+    <% if (showReadingNav) { %>
+      </details>
+      <%- include('post-toc') %>
+    <% } %>
   </div>
 </header>

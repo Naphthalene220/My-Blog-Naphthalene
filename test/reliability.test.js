@@ -115,6 +115,7 @@ test('接口组合筛选、搜索转义、元信息及错误响应保持一致',
     assert.match(studyHtml, /id="study-filter-panel" data-collapse-at="640"/)
     assert.match(studyHtml, /aria-label="移除筛选：Linear"/)
     assert.match(studyHtml, /href="\/study\?year=2026-2027&amp;kind=lecture" aria-label="移除筛选：Linear"/)
+    assert.match(detail, /class="site-brand"[\s\S]*?<details class="reading-nav">[\s\S]*?<nav class="site-nav"[\s\S]*?<\/nav>\s*<form class="header-search[\s\S]*?<\/form>\s*<\/details>\s*<aside class="post-toc"/)
     assert.match(detail, /class="mobile-search" href="\/search"/)
     assert.match(detail, /id="toc-panel" data-collapse-at="900"/)
     assert.equal((await fetch(`${base}/posts/${slugs[2]}`)).status, 404)
