@@ -1,35 +1,25 @@
 <footer class="site-footer">
-  <div class="container">
-    <div class="footer-grid">
-      <div class="footer-brand">
-        <span class="footer-mark"><%- include('molecule') %></span>
-        <p class="footer-tagline"><%= site.footer || site.tagline %></p>
-        <p class="footer-meta">© <%= new Date().getFullYear() %> <%= site.author.name %> · <%= site.title %> <%= site.titleEn %></p>
-      </div>
-      <div class="footer-col">
-        <h4>导航</h4>
-        <a href="/archive">归档</a>
-        <a href="/study">学习笔记</a>
-        <a href="/about">关于我</a>
-        <a href="/search">搜索</a>
-      </div>
-      <div class="footer-col">
-        <h4>订阅</h4>
-        <a href="/feed.xml">RSS 订阅</a>
-        <a href="/study/feed.xml">学习 RSS</a>
-        <a href="/sitemap.xml">站点地图</a>
-        <a href="/search">站内搜索</a>
-      </div>
-      <div class="footer-col">
-        <h4>联系</h4>
-        <% if (site.author.links) { for (const [name, href] of Object.entries(site.author.links)) { %>
-          <a href="<%= href %>" rel="noopener"><%= name %></a>
-        <% } } %>
-        <% if (site.author.email) { %>
-          <a href="mailto:<%= site.author.email %>">邮件</a>
-        <% } %>
-      </div>
-    </div>
+  <div class="footer-inner">
+    <span>© <%= new Date().getFullYear() %> <%= site.author.name %></span>
+    <% if (site.footer || site.tagline) { %><span class="footer-tagline"><%= site.footer || site.tagline %></span><% } %>
+    <nav aria-label="页脚">
+      <%
+        const feeds = [
+          ['文章 RSS', '/feed.xml', 'rss'],
+          ['笔记 RSS', '/study/feed.xml', 'notebook'],
+          ['站点地图', '/sitemap.xml', 'sitemap'],
+        ]
+        const links = Object.entries(site.author.links || {})
+          .filter(([, href]) => !feeds.some(([, url]) => href === url))
+          .map(([name, href]) => [name, href, name.toLowerCase() === 'github' ? 'github' : 'link'])
+        if (site.author.email) links.push(['邮件', 'mailto:' + site.author.email, 'mail'])
+      %>
+      <% for (const [name, href, icon] of [...links, ...feeds]) { %>
+        <a href="<%= href %>" rel="noopener" aria-label="<%= name %>" title="<%= name %>">
+          <%- include('footer-icon', { icon }) %>
+        </a>
+      <% } %>
+    </nav>
   </div>
 </footer>
 <div class="scroll-progress" id="scroll-progress" aria-hidden="true"><span id="scroll-progress-bar"></span></div>

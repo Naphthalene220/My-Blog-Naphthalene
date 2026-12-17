@@ -30,72 +30,72 @@ class SearchIndex {
     this.index = new Map()
     this.docs = new Map()
     for (const post of store.published) {
-      const doc = {
-        slug: post.slug,
+      const plain = store.plain(post)
+      this.docs.set(post.slug, { title: post.title, plain })
+      const fields = {
         title: post.title,
-        plain: store.plain(post),
-        fields: {
-          title: tokenize(post.title),
-          course: tokenize(post.course),
-          chapter: tokenize(post.chapter),
-          tags: tokenize(post.tags.join(' ')),
-          noteKind: tokenize(post.type === 'note' ? NOTE_KINDS[post.noteKind] || '' : ''),
-          summary: tokenize(post.summary),
-          body: tokenize(store.plain(post)),
-        },
+        course: post.course,
+        chapter: post.chapter,
+        tags: post.tags.join(' '),
+        noteKind: post.type === 'note' ? NOTE_KINDS[post.noteKind] : '',
+        summary: post.summary,
+        body: plain,
       }
-      this.docs.set(post.slug, doc)
-      for (const [field, toks] of Object.entries(doc.fields)) {
-        for (const token of toks.keys()) {
-          if (!this.index.has(token)) this.index.set(token, [])
-          this.index.get(token).push({ slug: post.slug, field })
+      // 合并同一文档各字段的词频权重，查询时直接按文档计分。
+      for (const [field, value] of Object.entries(fields)) {
+        for (const [token, frequency] of tokenize(value)) {
+          if (!this.index.has(token)) this.index.set(token, new Map())
+          const postings = this.index.get(token)
+          const weight = FIELD_WEIGHT[field] * (1 + Math.log(frequency))
+          postings.set(post.slug, (postings.get(post.slug) || 0) + weight)
         }
       }
     }
   }
 
-  search(query, limit = 20, filters = {}) {
-    if (!query || !String(query).trim()) return []
-    const qTokens = [...tokenize(query, true).keys()]
-    if (!qTokens.length) return []
-    const N = Math.max(1, this.docs.size)
+  rank(tokens, filters = {}) {
     const scores = new Map()
-    for (const token of qTokens) {
+    for (const token of tokens) {
       const postings = this.index.get(token)
       if (!postings) continue
-      const idf = Math.log(1 + N / new Set(postings.map((posting) => posting.slug)).size)
-      for (const { slug, field } of postings) {
-        const doc = this.docs.get(slug)
-        if (!doc) continue
+      const idf = Math.log(1 + this.docs.size / postings.size)
+      for (const [slug, weight] of postings) {
         const post = store.get(slug)
         if (!post || (filters.type && post.type !== filters.type)) continue
-        const tf = doc.fields[field].get(token) || 1
-        const w = FIELD_WEIGHT[field] || 1
-        scores.set(slug, (scores.get(slug) || 0) + idf * w * (1 + Math.log(tf)))
+        if (filters.allowed && !filters.allowed.has(slug)) continue
+        scores.set(slug, (scores.get(slug) || 0) + idf * weight)
       }
     }
-    const ranked = [...scores.entries()]
-      .sort((a, b) => b[1] - a[1])
+    return [...scores.entries()].sort((a, b) => b[1] - a[1])
+  }
+
+  filterPosts(query, posts) {
+    const allowed = new Set(posts.map((post) => post.slug))
+    return this.rank(tokenize(query, true).keys(), { allowed })
+      .map(([slug]) => store.get(slug))
+  }
+
+  search(query, limit = 20, filters = {}) {
+    if (!query) return []
+    const qTokens = [...tokenize(query, true).keys()]
+    return this.rank(qTokens, filters)
       .slice(0, limit)
-      .map(([slug, score]) => {
-        const post = store.get(slug)
-        return {
-          post: store.toListModel(post),
-          score,
-          snippet: this.snippet(slug, qTokens),
-        }
-      })
-    return ranked
+      .map(([slug, score]) => ({
+        post: store.toListModel(store.get(slug)),
+        score,
+        snippet: this.snippet(slug, qTokens),
+      }))
   }
 
   snippet(slug, qTokens) {
     const doc = this.docs.get(slug)
     if (!doc) return ''
     const text = doc.plain
+    const lower = text.toLowerCase()
     let idx = -1
     let term = ''
     for (const t of qTokens) {
-      const i = text.toLowerCase().indexOf(t)
+      const i = lower.indexOf(t)
       if (i !== -1) {
         idx = i
         term = t

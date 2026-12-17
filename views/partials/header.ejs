@@ -1,28 +1,26 @@
 <header class="site-header">
-  <div class="container header-inner">
-    <a class="brand" href="/" aria-label="<%= site.title %> 首页">
-      <span class="brand-mark"><%- include('molecule') %></span>
-      <span class="brand-text">
-        <strong><%= site.title %></strong>
-        <em><%= site.titleEn %></em>
-      </span>
-    </a>
+  <div class="header-inner">
+    <%- include('brand') %>
     <nav class="site-nav" aria-label="主导航">
-      <a href="/" class="<%= helpers.activeClass('/') %>"><i>01</i>首页</a>
-      <a href="/archive" class="<%= helpers.activeClass('/archive') %>"><i>02</i>归档</a>
-      <a href="/study" class="<%= helpers.activeClass('/study') || helpers.activeClass('/notes') %>"><i>03</i>学习</a>
-      <a href="/about" class="<%= helpers.activeClass('/about') %>"><i>04</i>关于</a>
+      <% for (const [href, icon, label, detail] of [
+        ['/', '~/', '博客', '/posts'],
+        ['/study', '≡', '学习笔记', '/notes'],
+        ['/archive', '#', '归档'],
+        ['/about', '@', '关于'],
+      ]) { %>
+        <a href="<%= href %>" <% if (helpers.activeClass(href) || (detail && helpers.activeClass(detail))) { %>aria-current="page"<% } %>>
+          <i aria-hidden="true"><%= icon %></i><%= label %>
+        </a>
+      <% } %>
+      <a class="mobile-search" href="/search" aria-label="站内搜索" <% if (helpers.activeClass('/search')) { %>aria-current="page"<% } %>>搜索</a>
     </nav>
-    <form class="header-search" action="/search" method="get" role="search">
-      <span class="header-search-icon" aria-hidden="true">⌕</span>
-      <input id="header-search-input" type="search" name="q" placeholder="搜索…" autocomplete="off" aria-label="站内搜索" />
+    <form class="header-search <%= helpers.activeClass('/search') %>" action="/search" method="get" role="search">
+      <button type="submit" aria-label="打开搜索页">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/></svg>
+      </button>
+      <input id="header-search-input" type="search" name="q" placeholder="搜索" autocomplete="off" aria-label="站内搜索" />
       <div class="header-search-drop" id="header-search-drop" hidden></div>
     </form>
-    <a class="mobile-search" href="/search" aria-label="站内搜索" title="搜索">
-      <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" /><path d="m15.5 15.5 4.5 4.5" /></svg>
-    </a>
-    <button class="theme-toggle" id="theme-toggle" type="button" aria-label="切换日间/夜间模式" title="切换主题">
-      <span class="icon-sun">◐</span>
-    </button>
+    <% if (typeof reading !== 'undefined' && reading) { %><%- include('post-toc') %><% } %>
   </div>
 </header>

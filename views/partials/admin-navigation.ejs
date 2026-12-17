@@ -1,0 +1,24 @@
+<aside class="admin-rail">
+  <%- include('brand') %>
+  <nav class="site-nav" aria-label="后台导航">
+    <% for (const [href, icon, label] of [
+      ['/admin/posts', '~/', '内容'],
+      ['/admin/media', '#', '图片'],
+      ['/admin/about', '@', '关于页'],
+      ['/admin/settings', '≡', '设置'],
+    ]) { %>
+      <a href="<%= href %>" <% if (path === href) { %>aria-current="page"<% } %>>
+        <i aria-hidden="true"><%= icon %></i><%= label %>
+      </a>
+    <% } %>
+  </nav>
+  <div class="admin-tools">
+    <a href="/" target="_blank" rel="noopener">查看博客 ↗</a>
+    <form method="post" action="/admin/logout">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+      <button type="submit">退出</button>
+    </form>
+  </div>
+  <% if (typeof posts !== 'undefined') { %><%- include('admin-library') %><% } %>
+</aside>
+<script type="module" src="/public/js/admin-shell.js?v=<%= assetVersion %>"></script>

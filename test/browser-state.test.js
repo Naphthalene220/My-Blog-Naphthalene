@@ -25,7 +25,7 @@ function browserContext() {
     addEventListener(name, handler) { this.handlers[name] = handler },
   }
   const window = { handlers: {}, addEventListener(name, handler) { this.handlers[name] = handler }, confirm: () => false }
-  const context = vm.createContext({ document, window, setTimeout: () => 1, clearTimeout() {}, csrfHeaders: () => ({}) })
+  const context = vm.createContext({ document, window, AbortController, setTimeout: () => 1, clearTimeout() {}, csrfHeaders: () => ({}) })
   return { context, elements, window }
 }
 
@@ -36,6 +36,8 @@ function loadScript(context, filename) {
 
 test('后台阻止放弃未保存编辑，保存期间的新修改仍保留未保存状态', async () => {
   const { context, elements, window } = browserContext()
+  loadScript(context, 'admin-feedback.js')
+  loadScript(context, 'admin-preview.js')
   loadScript(context, 'admin.js')
   elements.get('f-title').value = '第一版标题'
   elements.get('btn-new').handlers.click()
@@ -92,6 +94,8 @@ test('即时搜索忽略过期响应，关闭下拉框后不会被未完成请�
 
 test('内容库搜索和类型筛选共同生效，显示空状态和匹配数量', () => {
   const { context, elements } = browserContext()
+  loadScript(context, 'admin-feedback.js')
+  loadScript(context, 'admin-preview.js')
   loadScript(context, 'admin.js')
   const items = [
     { dataset: { type: 'post' }, textContent: '森林徒步 游记', hidden: false },
@@ -109,22 +113,25 @@ test('内容库搜索和类型筛选共同生效，显示空状态和匹配数�
 
 test('切换内容后过期预览不会显示在新编辑器中', async () => {
   const { context, elements } = browserContext()
+  loadScript(context, 'admin-feedback.js')
+  loadScript(context, 'admin-preview.js')
   loadScript(context, 'admin.js')
   elements.get('f-content').value = '旧文章'
   let finish
   context.fetch = () => new Promise((resolve) => { finish = resolve })
-  const pending = vm.runInContext('preview()', context)
+  const pending = vm.runInContext('livePreview.reset()', context)
   vm.runInContext('clearForm()', context)
   finish({ ok: true, json: async () => ({ html: '<p>旧文章</p>' }) })
   await pending
-  assert.equal(elements.get('admin-preview').hidden, true)
+  assert.doesNotMatch(elements.get('admin-preview-body').innerHTML, /旧文章/)
   assert.equal(elements.get('f-content').value, '')
-  assert.equal(elements.get('btn-preview').disabled, false)
+  assert.equal(elements.get('preview-status').textContent, '')
 })
 
 test('关于页登录过期显示错误，保存期间继续编辑仍保留未保存提醒', async () => {
   const { context, elements, window } = browserContext()
   loadScript(context, 'admin-feedback.js')
+  loadScript(context, 'admin-preview.js')
   loadScript(context, 'admin-about.js')
   const source = elements.get('about-source')
   const button = elements.get('about-save')
@@ -144,4 +151,99 @@ test('关于页登录过期显示错误，保存期间继续编辑仍保留未�
   let warned = false
   window.handlers.beforeunload({ preventDefault() { warned = true } })
   assert.equal(warned, true)
+})
+
+test('实时预览合并输入，忽略过期请求，收起后停止请求，重新展开显示最新正文', async () => {
+  const { context, elements } = browserContext()
+  const timers = new Set()
+  context.setTimeout = (fn) => { timers.add(fn); return fn }
+  context.clearTimeout = (fn) => timers.delete(fn)
+  const requests = []
+  context.fetch = (url, options) => new Promise((resolve) => {
+    assert.equal(url, '/admin/preview')
+    requests.push({ resolve, ...options })
+  })
+  loadScript(context, 'admin-feedback.js')
+  loadScript(context, 'admin-preview.js')
+  loadScript(context, 'admin.js')
+  const input = elements.get('f-content')
+  const body = elements.get('admin-preview-body')
+  const toggle = elements.get('btn-preview')
+  const type = (value) => {
+    input.value = value
+    input.handlers.input()
+  }
+  const flush = () => {
+    assert.equal(timers.size, 1)
+    const [fn] = timers
+    timers.clear()
+    return fn()
+  }
+  const finish = (index, html) => requests[index].resolve({ ok: true, json: async () => ({ html }) })
+  input.handlers.compositionstart()
+  type('zh')
+  assert.equal(timers.size, 0)
+  input.handlers.compositionend()
+  type('中')
+  type('中文')
+  const first = flush()
+  assert.equal(JSON.parse(requests[0].body).content, '中文')
+  type('修改')
+  assert.ok(requests[0].signal.aborted)
+  const second = flush()
+  finish(1, '<p>修改</p>')
+  await second
+  finish(0, '<p>过期</p>')
+  await first
+  assert.equal(body.innerHTML, '<p>修改</p>')
+  type('即将关闭')
+  toggle.handlers.click()
+  type('重新展开')
+  assert.equal(timers.size, 0)
+  const reopened = toggle.handlers.click()
+  assert.equal(JSON.parse(requests[2].body).content, '重新展开')
+  finish(2, '<p>重新展开</p>')
+  await reopened
+  assert.equal(body.innerHTML, '<p>重新展开</p>')
+  type('')
+  assert.doesNotMatch(body.innerHTML, /重新展开/)
+  assert.equal(requests.length, 3)
+})
+
+test('前后台共用默认浅色，记住用户切换的主题，浏览器禁用存储时仍能切换', () => {
+  const { context, elements } = browserContext()
+  const partial = (name) => fs.readFileSync(new URL(`../views/partials/${name}.ejs`, import.meta.url), 'utf8')
+  for (const name of ['head', 'admin-head']) {
+    assert.ok(partial(name).includes("include('theme-init')"))
+  }
+  const head = partial('theme-init')
+  const init = head.match(/<script>([\s\S]*?)<\/script>/)[1]
+  const storage = new Map()
+  const attrs = new Map()
+  context.document.documentElement = {
+    getAttribute: (key) => attrs.get(key),
+    setAttribute: (key, value) => attrs.set(key, value),
+  }
+  context.window.matchMedia = () => ({ matches: true })
+  context.localStorage = {
+    getItem: (key) => storage.get(key),
+    setItem: (key, value) => storage.set(key, value),
+  }
+  vm.runInContext(init, context)
+  assert.notEqual(attrs.get('data-theme'), 'dark')
+  loadScript(context, 'theme.js')
+  vm.runInContext('initTheme()', context)
+  const toggle = elements.get('theme-toggle').handlers.click
+  toggle()
+  assert.equal(attrs.get('data-theme'), 'dark')
+  attrs.clear()
+  vm.runInContext(init, context)
+  assert.equal(attrs.get('data-theme'), 'dark')
+  toggle()
+  assert.equal(storage.get('taiga-theme'), 'light')
+  context.localStorage = null
+  attrs.clear()
+  vm.runInContext(init, context)
+  toggle()
+  assert.equal(attrs.get('data-theme'), 'dark')
 })

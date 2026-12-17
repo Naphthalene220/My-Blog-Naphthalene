@@ -3,55 +3,34 @@
 <head>
   <%- include('../partials/head') %>
 </head>
-<body class="journal-home">
+<body class="site index-page">
   <%- include('../partials/header') %>
 
-  <main class="container">
-    <section class="hero journal-masthead">
-      <div class="hero-identity">
-        <p class="hero-kicker"><span class="hero-name">A PERSONAL JOURNAL</span><span class="sep" aria-hidden="true">/</span><span>文字与日常的存放处</span></p>
-        <h1 class="hero-title"><%= site.title %><span class="hero-title-dot">.</span><span class="hero-title-en"><%= site.titleEn %></span></h1>
-        <p class="hero-desc"><%= site.description %></p>
-      </div>
-      <aside class="hero-note" aria-label="作者的话">
-        <div class="hero-molecule" aria-hidden="true"><%- include('../partials/molecule') %><span>C₁₀H₈</span></div>
-        <blockquote><%= site.footer || site.tagline %></blockquote>
-        <a class="hero-signature" href="/about"><span><%= site.author.name %> 的个人记录</span><span aria-hidden="true">↗</span></a>
-      </aside>
-      <div class="hero-bottom">
-        <p class="hero-topics"><%= site.tagline %></p>
-        <nav class="hero-links" aria-label="浏览内容"><a href="#latest-posts">浏览文章 <span aria-hidden="true">↓</span></a><a href="/study">学习笔记 <span aria-hidden="true">↗</span></a></nav>
-      </div>
-    </section>
+  <main>
+    <section class="journal" id="latest-posts">
+      <header class="page-head">
+        <h1 class="page-title">文章索引</h1>
+        <span class="entry-count"><%= pagination.total %> 篇</span>
+        <%- include('../partials/theme-toggle') %>
+      </header>
 
-    <section class="section" id="latest-posts" aria-label="最新文章">
-      <div class="section-head">
-        <h2 class="section-title"><span class="idx">01 /</span>最近的记录<span class="section-english">RECENT ENTRIES</span></h2>
-        <a class="section-more" href="/archive">全部归档 →</a>
-      </div>
-
-      <% if (featured) { %>
-        <a class="featured category-<%= featured.category.key %>" href="<%= featured.url %>">
-          <div class="featured-body">
-            <div class="featured-eyebrow"><span class="editorial-label">最新一篇</span><span class="category-label"><%= featured.category.label %></span></div>
-            <h3 class="featured-title"><%= featured.title %></h3>
-            <p class="featured-summary"><%= featured.summary %></p>
-            <div class="featured-bottom"><div class="post-card-meta"><time datetime="<%= featured.dateISO %>"><%= featured.dateFormatted %></time><span class="dot">·</span><span><%= featured.readingTime %> 分钟阅读</span></div><span class="featured-cta">开始阅读 <span class="entry-arrow" aria-hidden="true">↗</span></span></div>
-          </div>
-          <div class="featured-media"><%- include('../partials/cover-art', { post: featured, priority: true }) %></div>
-        </a>
+      <% for (const post of posts) { %>
+        <article class="entry">
+          <a href="<%= post.url %>">
+            <div class="entry-meta">
+              <time datetime="<%= post.dateISO %>"><%= post.dateFormatted %></time>
+              <span># <%= post.category.label %></span>
+            </div>
+            <div>
+              <h2><%= post.title %></h2>
+              <% if (post.summary && post.summary !== post.title) { %>
+                <p><%= post.summary %></p>
+              <% } %>
+            </div>
+          </a>
+        </article>
       <% } %>
-
-      <% if (posts.length) { %>
-        <div class="post-grid">
-          <% const list = featured ? posts.slice(1) : posts; %>
-          <% for (const post of list) { %>
-            <%- include('../partials/post-card', { post }) %>
-          <% } %>
-        </div>
-      <% } else { %>
-        <p class="muted">还没有文章。前往 <a href="/admin">后台</a> 写第一篇。</p>
-      <% } %>
+      <% if (!posts.length) { %><p class="muted">暂无文章</p><% } %>
 
       <% if (pagination.pages > 1) { %>
         <nav class="pagination" aria-label="分页">

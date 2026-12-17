@@ -47,8 +47,6 @@ export function createApp() {
     next()
   })
 
-  app.use(sessionMiddleware)
-
   // 开发期资源不设长缓存：用 ETag 每次协商（304），改动立即生效。
   app.use('/public', express.static(PUBLIC_DIR, { maxAge: 0, etag: true }))
   app.use('/content/images', express.static(IMAGES_DIR, { maxAge: 0, etag: true }))
@@ -68,9 +66,6 @@ export function createApp() {
     }),
   )
 
-  app.use(express.json({ limit: '2mb' }))
-  app.use(express.urlencoded({ extended: true }))
-
   app.get('/feed.xml', (req, res) => res.type('application/rss+xml').send(rssXml()))
   app.get('/rss.xml', (req, res) => res.type('application/rss+xml').send(rssXml()))
   app.get('/study/feed.xml', (req, res) => res.type('application/rss+xml').send(studyRssXml()))
@@ -78,7 +73,13 @@ export function createApp() {
 
   app.use('/api', apiRouter)
   // 仅后台需要创建 CSRF 会话，避免给普通访客创建无用 Session。
-  app.use('/admin', attachCsrfToken, adminRouter)
+  app.use('/admin',
+    sessionMiddleware,
+    express.json({ limit: '2mb' }),
+    express.urlencoded({ extended: true }),
+    attachCsrfToken,
+    adminRouter,
+  )
   app.use('/', siteRouter)
 
   // 404

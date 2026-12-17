@@ -3,25 +3,47 @@
 <head>
   <%- include('../partials/head') %>
 </head>
-<body>
+<body class="site">
   <%- include('../partials/header') %>
 
-  <main class="container">
+  <main>
     <header class="page-head">
       <h1 class="page-title">关于我</h1>
-      <p class="page-desc"><%= site.author.name %> · <%= site.author.bio %></p>
+      <%- include('../partials/theme-toggle') %>
     </header>
 
-    <div class="typography about-body">
-      <%- content %>
-    </div>
-
-    <% if (site.author.links && Object.keys(site.author.links).length) { %>
-      <div class="about-links">
-        <% for (const [name, href] of Object.entries(site.author.links)) { %>
-          <a class="link-block" href="<%= href %>" rel="noopener"><%= name %> →</a>
+    <section class="about-profile" aria-label="作者">
+      <div class="about-signature">
+        <h2><%= site.author.name %></h2>
+        <% if (site.author.bio) { %>
+          <p><%= site.author.bio %>
+            <% if (site.author.bio === '呼呼大睡') { %>
+              <span class="about-sleep" aria-hidden="true"><i>z</i><i>z</i><i>Z</i></span>
+            <% } %>
+          </p>
         <% } %>
       </div>
+      <div class="typography about-body"><%- content %></div>
+    </section>
+
+    <nav class="about-stats" aria-label="公开内容统计">
+      <% for (const stat of stats) { %>
+        <a href="<%= stat.url %>"><b><%= String(stat.count).padStart(2, '0') %></b><%= stat.label %></a>
+      <% } %>
+    </nav>
+
+    <% if (recent.length) { %>
+      <section class="about-recent">
+        <h2>最近更新</h2>
+        <% for (const item of recent) { %>
+          <a href="<%= item.url %>">
+            <time datetime="<%= item.date %>"><%= item.date %></time>
+            <small><%= item.label %></small>
+            <span><%= item.title %></span>
+            <span aria-hidden="true">↗</span>
+          </a>
+        <% } %>
+      </section>
     <% } %>
   </main>
 

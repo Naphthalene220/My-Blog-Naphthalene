@@ -3,54 +3,52 @@
 <head>
   <%- include('../partials/head') %>
 </head>
-<body class="reading-page">
-  <%- include('../partials/header') %>
+<body class="site">
+  <%- include('../partials/header', { reading: true }) %>
 
-  <main class="container">
-    <div class="post-layout">
-      <%- include('../partials/post-toc') %>
-      <article class="post note-detail">
-        <nav class="note-breadcrumb" aria-label="面包屑">
-          <a href="/study">学习笔记</a><span>/</span>
-          <a href="/study?year=<%= encodeURIComponent(note.academicYear) %>&term=<%= note.term %>"><%= note.academicYear %> 第<%= note.term === 1 ? '一' : '二' %>学期</a><span>/</span>
-          <a href="/study?year=<%= encodeURIComponent(note.academicYear) %>&term=<%= note.term %>&course=<%= encodeURIComponent(note.course) %>"><%= note.course %></a>
-        </nav>
-        <header class="post-header">
-          <div class="post-kicker">
-            <span class="note-kind"><%= note.noteKindLabel %></span>
-            <% if (note.chapter) { %><span class="sep">/</span><span><%= note.chapter %></span><% } %>
-          </div>
-          <h1 class="post-title"><%= note.title %></h1>
-          <div class="post-meta">
-            <time datetime="<%= note.dateISO %>"><%= note.dateFormatted %></time>
-            <span class="sep">·</span><span>约 <%= note.readingTime %> 分钟</span>
-            <% if (note.courseCode) { %><span class="sep">·</span><span><%= note.courseCode %></span><% } %>
-            <% for (const tag of note.tags) { %><a class="tag" href="/study?tag=<%= encodeURIComponent(tag) %>">#<%= tag %></a><% } %>
-          </div>
-        </header>
+  <main>
+    <article class="post note-detail">
+      <nav class="note-breadcrumb" aria-label="面包屑">
+        <a href="/study">学习笔记</a><span>/</span>
+        <a href="/study?year=<%= encodeURIComponent(note.academicYear) %>&term=<%= note.term %>"><%= note.academicYear %> 第<%= note.term === 1 ? '一' : '二' %>学期</a><span>/</span>
+        <a href="/study?year=<%= encodeURIComponent(note.academicYear) %>&term=<%= note.term %>&course=<%= encodeURIComponent(note.course) %>"><%= note.course %></a>
+      </nav>
+      <header class="post-header">
+        <div class="post-kicker">
+          <span class="note-kind"><%= note.noteKindLabel %></span>
+          <% if (note.chapter) { %><span class="sep">/</span><span><%= note.chapter %></span><% } %>
+          <%- include('../partials/theme-toggle') %>
+        </div>
+        <h1 class="post-title"><%= note.title %></h1>
+        <div class="post-meta">
+          <time datetime="<%= note.dateISO %>"><%= note.dateFormatted %></time>
+          <span class="sep">·</span><span>约 <%= note.readingTime %> 分钟</span>
+          <% if (note.courseCode) { %><span class="sep">·</span><span><%= note.courseCode %></span><% } %>
+          <% for (const tag of note.tags) { %><a class="tag" href="/study?tag=<%= encodeURIComponent(tag) %>">#<%= tag %></a><% } %>
+        </div>
+      </header>
 
-        <% if (note.cover) { %><figure class="post-cover"><img src="<%= note.cover %>" alt="<%= note.title %>" /></figure><% } %>
-        <div class="post-body typography"><%- note.html %></div>
-        <% if (note.pdf) { %>
-          <section class="note-pdf" aria-label="PDF 附件">
-            <div class="note-pdf-head">
-              <h2>PDF 附件</h2>
-              <div>
-                <a href="<%= note.pdf %>" target="_blank" rel="noopener">打开 PDF ↗</a>
-                <a href="<%= note.pdf %>" download>下载 PDF ↓</a>
-              </div>
+      <% if (note.cover) { %><figure class="post-cover"><img src="<%= note.cover %>" alt="<%= note.title %>" /></figure><% } %>
+      <div class="post-body typography"><%- note.html %></div>
+      <% if (note.pdf) { %>
+        <section class="note-pdf" aria-label="PDF 附件">
+          <div class="note-pdf-head">
+            <h2>PDF 附件</h2>
+            <div>
+              <a href="<%= note.pdf %>" target="_blank" rel="noopener">打开 PDF ↗</a>
+              <a href="<%= note.pdf %>" download>下载 PDF ↓</a>
             </div>
-            <p>若浏览器无法显示预览，可打开或下载 PDF 阅读。</p>
-            <iframe class="note-pdf-viewer" src="<%= note.pdf %>" title="<%= note.title %> — PDF 预览" loading="lazy"></iframe>
-          </section>
-        <% } %>
+          </div>
+          <p>若浏览器无法显示预览，可打开或下载 PDF 阅读。</p>
+          <iframe class="note-pdf-viewer" src="<%= note.pdf %>" title="<%= note.title %> — PDF 预览" loading="lazy"></iframe>
+        </section>
+      <% } %>
 
-        <nav class="post-nav">
-          <div><% if (prev) { %><span class="post-nav-label">← 同课程上一篇</span><a href="<%= prev.url %>"><%= prev.title %></a><% } %></div>
-          <div class="post-nav-next"><% if (next) { %><span class="post-nav-label">同课程下一篇 →</span><a href="<%= next.url %>"><%= next.title %></a><% } %></div>
-        </nav>
-      </article>
-    </div>
+      <nav class="post-nav">
+        <div><% if (prev) { %><span class="post-nav-label">← 同课程上一篇</span><a href="<%= prev.url %>"><%= prev.title %></a><% } %></div>
+        <div class="post-nav-next"><% if (next) { %><span class="post-nav-label">同课程下一篇 →</span><a href="<%= next.url %>"><%= next.title %></a><% } %></div>
+      </nav>
+    </article>
   </main>
   <div class="read-progress" id="read-progress" aria-hidden="true"><span id="read-progress-bar"></span></div>
   <%- include('../partials/footer') %>

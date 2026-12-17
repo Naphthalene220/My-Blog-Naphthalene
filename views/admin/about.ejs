@@ -1,15 +1,18 @@
 <!doctype html>
 <html lang="zh-CN">
 <head><%- include('../partials/admin-head') %></head>
-<body class="admin">
-  <%- include('../partials/admin-topbar') %>
+<body class="site admin">
+  <%- include('../partials/admin-navigation') %>
 
-  <main class="admin-main admin-single admin-wide">
-    <p class="admin-eyebrow">PROFILE / ABOUT</p><h1 class="admin-h1">关于我</h1><p class="admin-sub">让读者认识你。编辑文字，预览后再保存。</p>
+  <main class="admin-main">
+    <header class="page-head">
+      <h1 class="page-title">关于我</h1>
+      <%- include('../partials/theme-toggle') %>
+    </header>
     <div class="about-workspace"><section class="admin-panel about-editor"><label class="admin-editor-label" for="about-source">页面正文 <small>Markdown</small></label><textarea id="about-source" class="admin-textarea" spellcheck="false"><%= source %></textarea></section>
-      <section class="admin-preview about-preview"><div class="admin-preview-head">阅读预览</div><p class="preview-placeholder" id="about-preview-empty">点击「预览」，查看文字在页面中的样子。</p><div class="typography admin-preview-body" id="about-preview-body" hidden></div></section>
+      <%- include('../partials/admin-preview', { panelId: 'about-preview-panel', bodyId: 'about-preview-body' }) %>
     </div>
-    <div class="admin-actions sticky-actions"><button class="admin-save" id="about-save" type="button">保存关于页</button><button class="admin-ghost" id="about-preview" type="button">预览</button><span class="admin-status" id="about-status" role="status" aria-live="polite"></span></div>
+    <div class="admin-actions sticky-actions"><button class="admin-save" id="about-save" type="button">保存关于页</button><button class="admin-ghost" id="about-preview" aria-controls="about-preview-panel" type="button">实时预览</button><span class="admin-status" id="about-status" role="status" aria-live="polite"></span></div>
   </main>
 
   <script type="module" src="/public/js/admin-about.js?v=<%= assetVersion %>"></script>

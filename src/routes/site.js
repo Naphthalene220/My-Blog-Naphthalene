@@ -1,5 +1,5 @@
 import { Router } from 'express'
-import { store, NOTE_KINDS } from '../store/posts.js'
+import { store, NOTE_KINDS, isNoteKind, dateFormatted } from '../store/posts.js'
 import { searchIndex } from '../store/search.js'
 import { readPage } from '../store/pages.js'
 import { site, env } from '../config.js'
@@ -29,7 +29,6 @@ function renderHome(req, res) {
     pageTitle: site.title,
     description: site.description,
     posts,
-    featured: posts[0] || null,
     pagination: pg,
     canonicalUrl: `${env.baseUrl}/${pg.page > 1 ? `?page=${pg.page}` : ''}`,
   })
@@ -76,7 +75,7 @@ router.get('/study', (req, res) => {
     year: String(req.query.year || ''),
     term: [1, 2].includes(Number(req.query.term)) ? Number(req.query.term) : '',
     course: String(req.query.course || ''),
-    kind: NOTE_KINDS[req.query.kind] ? String(req.query.kind) : '',
+    kind: isNoteKind(req.query.kind) ? req.query.kind : '',
     tag: String(req.query.tag || ''),
   }
   function filterUrl(changes = {}) {
@@ -96,8 +95,7 @@ router.get('/study', (req, res) => {
     }))
   const allNotes = store.publishedNotes
   const years = [...new Set(allNotes.map((note) => note.academicYear))].sort().reverse()
-  const courses = [...new Set(allNotes.map((note) => note.course))].sort((a, b) => a.localeCompare(b, 'zh'))
-  const filteredNotes = store.notes(filters)
+  const courses = store.courses()
   const archive = store.studyArchive(filters)
   res.render('pages/study', {
     pageTitle: '大学学习笔记',
@@ -110,28 +108,14 @@ router.get('/study', (req, res) => {
     courses,
     kinds: NOTE_KINDS,
     tags: store.tags('note'),
-    stats: {
-      notes: filteredNotes.length,
-      courses: new Set(filteredNotes.map((note) => note.course)).size,
-      semesters: archive.length,
-    },
   })
 })
 
 router.get('/archive', (req, res) => {
   const tag = String(req.query.tag || '')
-  const archive = store
-    .archive()
-    .map(({ year, posts }) => ({
-      year,
-      posts: posts
-        .filter((p) => !tag || p.tags.includes(tag))
-        .map((p) => store.toListModel(p)),
-    }))
-    .filter((g) => g.posts.length)
   res.render('pages/archive', {
     pageTitle: tag ? `# ${tag} · 归档` : '归档',
-    archive,
+    archive: store.archive(tag),
     tags: store.tags(),
     activeTag: tag,
   })
@@ -145,9 +129,29 @@ router.get('/tags/:tag', (req, res) => {
 
 router.get('/about', (req, res) => {
   const page = readPage('about')
+  const published = store.published
+  const notes = published.filter((item) => item.type === 'note')
+  const recent = published
+    .sort((a, b) => (b.updated || b.date) - (a.updated || a.date))
+    .slice(0, 3)
+    .map((item) => {
+      const { title, url, category } = store.toListModel(item)
+      return {
+        title,
+        url,
+        label: item.type === 'note' ? item.course : category.label,
+        date: dateFormatted(item.updated || item.date),
+      }
+    })
   res.render('pages/about', {
     pageTitle: '关于我',
-    content: page.exists ? page.html : '<p class="muted">还没有写关于页，前往 <a href="/admin">后台</a> 添加。</p>',
+    content: page.html,
+    stats: [
+      { count: published.length - notes.length, label: '篇文章', url: '/archive' },
+      { count: notes.length, label: '篇笔记', url: '/study' },
+      { count: new Set(notes.map((note) => note.course)).size, label: '门课程', url: '/study' },
+    ],
+    recent,
   })
 })
 

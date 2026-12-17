@@ -48,6 +48,9 @@ test('学习笔记与普通博客流分离，并可按课程和章节归档', ()
     assert.equal(store.courses(true).includes('高等数学'), true)
     assert.equal(searchIndex.search('高等数学', 10, { type: 'note' }).some((hit) => hit.post.slug === slugs[0]), true)
 
+    const reviews = store.notes({ course: '高等数学', kind: 'review' })
+    assert.deepEqual(searchIndex.filterPosts('高等数学', reviews).map((note) => note.slug), [slugs[1]])
+
     assert.doesNotMatch(rssXml(), new RegExp(slugs[0]))
     assert.match(studyRssXml(), new RegExp(slugs[0]))
     assert.doesNotMatch(studyRssXml(), new RegExp(slugs[2]))
@@ -71,8 +74,10 @@ test('学习笔记元数据由服务端严格校验', () => {
     () => store.savePost({ type: 'note', title: '错误学年', academicYear: '2026-2028', term: 1, course: '数学', noteKind: 'lecture' }, ''),
     /学年格式/,
   )
-  assert.throws(
-    () => store.savePost({ type: 'note', title: '错误类型', academicYear: '2026-2027', term: 1, course: '数学', noteKind: 'unknown' }, ''),
-    /笔记类型/,
-  )
+  for (const noteKind of ['unknown', 'constructor', '__proto__', ['lecture']]) {
+    assert.throws(
+      () => store.savePost({ type: 'note', title: '错误类型', academicYear: '2026-2027', term: 1, course: '数学', noteKind }, ''),
+      /笔记类型/,
+    )
+  }
 })

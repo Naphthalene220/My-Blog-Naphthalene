@@ -1,17 +1,19 @@
 <!doctype html>
 <html lang="zh-CN">
 <head><%- include('../partials/admin-head') %></head>
-<body class="admin">
-  <%- include('../partials/admin-topbar') %>
+<body class="site admin">
+  <%- include('../partials/admin-navigation') %>
 
-  <main class="admin-main admin-single">
-    <p class="admin-eyebrow">PREFERENCES / SITE</p><h1 class="admin-h1">站点设置</h1>
-    <p class="admin-sub">维护博客的名称、作者资料和展示信息，保存后立即生效。</p>
+  <main class="admin-main">
+    <header class="page-head">
+      <h1 class="page-title">站点设置</h1>
+      <%- include('../partials/theme-toggle') %>
+    </header>
 
     <% let linksText = ''; if (site.author.links) { linksText = Object.entries(site.author.links).map(([n, h]) => n + ' | ' + h).join('\n') } %>
 
     <form class="admin-form" id="settings-form">
-      <fieldset class="admin-panel settings-section"><legend>01 / 站点信息</legend>
+      <fieldset class="admin-panel settings-section"><legend>站点信息</legend>
       <div class="admin-fields-row">
         <label class="admin-field">
           <span>站点名称</span>
@@ -23,7 +25,7 @@
         </label>
       </div>
       <label class="admin-field">
-        <span>副标题（tagline）</span>
+        <span>副标题（页脚文案留空时显示）</span>
         <input id="s-tagline" type="text" value="<%= site.tagline %>" />
       </label>
       <label class="admin-field">
@@ -32,7 +34,7 @@
       </label>
 
       </fieldset>
-      <fieldset class="admin-panel settings-section"><legend>02 / 作者与联系</legend>
+      <fieldset class="admin-panel settings-section"><legend>作者与联系</legend>
       <div class="admin-fields-row">
         <label class="admin-field">
           <span>昵称</span>
@@ -53,7 +55,7 @@
       </label>
 
       </fieldset>
-      <fieldset class="admin-panel settings-section"><legend>03 / 展示偏好</legend>
+      <fieldset class="admin-panel settings-section"><legend>展示偏好</legend>
       <div class="admin-fields-row">
         <label class="admin-field">
           <span>首页每页文章数</span>

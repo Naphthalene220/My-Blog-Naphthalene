@@ -1,3 +1,4 @@
+import { initLivePreview } from './admin-preview.js'
 import { csrfHeaders } from './util.js'
 import { showFeedback, readAdminResponse, protectEdits } from './admin-feedback.js'
 
@@ -33,23 +34,10 @@ saveBtn.addEventListener('click', async () => {
   }
 })
 
-previewBtn.addEventListener('click', async () => {
-  if (previewBtn.disabled) return
-  const content = source.value
-  previewBtn.disabled = true
-  try {
-    const data = await readAdminResponse(await fetch('/admin/preview', {
-      method: 'POST', headers: csrfHeaders({ 'Content-Type': 'application/json' }),
-      body: JSON.stringify({ content }),
-    }))
-    if (content !== source.value) return showFeedback(statusEl, '文字已变化，请重新预览', 'err')
-    previewBody.innerHTML = data.html || '<p class="muted">还没有正文，写一点内容再预览。</p>'
-    previewBody.hidden = false
-    document.getElementById('about-preview-empty').hidden = true
-    if (window.matchMedia('(max-width: 900px)').matches) previewBody.scrollIntoView({ behavior: 'smooth', block: 'start' })
-  } catch (error) {
-    showFeedback(statusEl, error.message, 'err')
-  } finally {
-    previewBtn.disabled = false
-  }
+initLivePreview({
+  source,
+  panel: document.getElementById('about-preview-panel'),
+  body: previewBody,
+  status: document.getElementById('preview-status'),
+  toggle: previewBtn,
 })

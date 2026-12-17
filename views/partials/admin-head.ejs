@@ -7,9 +7,4 @@
 <link rel="stylesheet" href="/vendor/katex/katex.min.css" />
 <link rel="stylesheet" href="/public/css/main.css?v=<%= assetVersion %>" />
 <link rel="stylesheet" href="/public/css/admin.css?v=<%= assetVersion %>" />
-<script>
-  try {
-    var theme = localStorage.getItem('taiga-theme')
-    if (theme === 'dark' || (!theme && window.matchMedia('(prefers-color-scheme: dark)').matches)) document.documentElement.setAttribute('data-theme', 'dark')
-  } catch (e) {}
-</script>
+<%- include('theme-init') %>

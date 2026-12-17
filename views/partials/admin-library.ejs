@@ -1,0 +1,21 @@
+<section class="admin-sidebar" aria-label="内容库">
+  <div class="library-head"><button class="admin-new" id="btn-new" type="button">＋ 新建内容</button></div>
+  <details class="admin-library" id="admin-library" data-collapse-at="900" open>
+    <summary>内容库 <span id="library-total"><%= posts.length %> 篇</span></summary>
+    <label class="admin-library-search"><span class="sr-only">搜索内容库</span><input id="admin-list-search" type="search" placeholder="搜索标题、课程…" /></label>
+    <div class="admin-type-filter" id="admin-type-filter" aria-label="内容类型筛选">
+      <button type="button" class="is-active" aria-pressed="true" data-filter="all">全部</button>
+      <button type="button" aria-pressed="false" data-filter="post">文章</button>
+      <button type="button" aria-pressed="false" data-filter="note">学习笔记</button>
+    </div>
+    <p class="admin-sidebar-count" id="admin-list-count" aria-live="polite">共 <%= posts.length %> 篇内容</p>
+    <ul class="admin-list" id="admin-list">
+      <% for (const p of posts) { %>
+        <li class="admin-list-item <%= p.draft ? 'is-draft' : '' %>" data-slug="<%= p.slug %>" data-type="<%= p.type %>">
+          <button class="admin-list-select" type="button"><span class="admin-list-title"><%= p.title %></span><span class="admin-list-meta"><%= p.type === 'note' ? p.course + ' · ' : '文章 · ' %><%= p.date %></span></button>
+        </li>
+      <% } %>
+    </ul>
+    <p class="admin-list-empty" id="admin-list-empty" hidden>没有匹配的内容，试试其他关键词。</p>
+  </details>
+</section>

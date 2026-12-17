@@ -22,12 +22,4 @@
 <link rel="icon" type="image/svg+xml" href="/public/favicon.svg?v=<%= assetVersion %>" />
 <link rel="stylesheet" href="/vendor/katex/katex.min.css" />
 <link rel="stylesheet" href="/public/css/main.css?v=<%= assetVersion %>" />
-<script>
-  (function () {
-    try {
-      var t = localStorage.getItem('taiga-theme')
-      var dark = t === 'dark' || (!t && window.matchMedia('(prefers-color-scheme: dark)').matches)
-      if (dark) document.documentElement.setAttribute('data-theme', 'dark')
-    } catch (e) {}
-  })()
-</script>
+<%- include('theme-init') %>

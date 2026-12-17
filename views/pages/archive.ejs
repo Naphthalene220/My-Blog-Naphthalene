@@ -3,19 +3,13 @@
 <head>
   <%- include('../partials/head') %>
 </head>
-<body>
+<body class="site">
   <%- include('../partials/header') %>
 
-  <main class="container">
+  <main>
     <header class="page-head">
-      <h1 class="page-title"><span class="idx">02</span><%= activeTag ? '# ' + activeTag : '归档' %></h1>
-      <p class="page-desc">
-        <% if (activeTag) { %>
-          含「<%= activeTag %>」标签的文章共 <%= archive.reduce((n, g) => n + g.posts.length, 0) %> 篇。
-        <% } else { %>
-          按时间排列的全部文章，可从右侧标签栏筛选。
-        <% } %>
-      </p>
+      <h1 class="page-title"><%= activeTag ? '# ' + activeTag : '归档' %></h1>
+      <%- include('../partials/theme-toggle') %>
     </header>
 
     <div class="archive-layout">
@@ -37,7 +31,7 @@
       </div>
 
       <aside class="archive-sidebar">
-        <h2 class="sidebar-title"><span class="idx">TAGS</span>标签</h2>
+        <h2 class="sidebar-title">标签</h2>
         <ul class="tag-bar">
           <% for (const t of tags) { %>
             <li>

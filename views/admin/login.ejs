@@ -1,16 +1,20 @@
 <!doctype html>
 <html lang="zh-CN">
 <head><%- include('../partials/admin-head') %></head>
-<body class="admin-body">
+<body class="site admin-body">
   <main class="login-wrap">
-    <section class="login-intro"><a class="brand" href="/"><span class="brand-mark"><%- include('../partials/molecule') %></span><span class="brand-text"><strong><%= site.title %></strong><em><%= site.titleEn %></em></span></a><p class="admin-eyebrow">A QUIET PLACE TO WRITE</p><h1>把日常，<br>写成自己的档案。</h1><p><%= site.footer || site.tagline %></p></section>
+    <%- include('../partials/brand') %>
+    <header class="page-head">
+      <h1 class="page-title">后台登录</h1>
+      <%- include('../partials/theme-toggle') %>
+    </header>
     <form class="login-card" method="post" action="/admin/login">
       <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
-      <p class="login-kicker">WORKSPACE / 登录</p><h2 class="login-title">欢迎回来</h2><p class="login-sub">开始写作、整理与发布。</p>
       <% if (error) { %><p class="login-error" role="alert"><%= error %></p><% } %>
-      <label class="login-field"><span>后台密码</span><input type="password" name="password" placeholder="请输入后台密码" autofocus autocomplete="current-password" required /></label>
-      <button class="login-btn" type="submit">进入后台 →</button><a class="login-back" href="/">← 返回博客</a>
+      <label class="login-field"><span>后台密码</span><input type="password" name="password" autofocus autocomplete="current-password" required /></label>
+      <button class="login-btn" type="submit">登录</button><a class="login-back" href="/">← 返回博客</a>
     </form>
   </main>
+  <script type="module" src="/public/js/admin-shell.js?v=<%= assetVersion %>"></script>
 </body>
 </html>

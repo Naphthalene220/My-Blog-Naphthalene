@@ -1,130 +1,112 @@
 <!doctype html>
 <html lang="zh-CN">
 <head><%- include('../partials/admin-head') %></head>
-<body class="admin admin-editor-page">
-  <%- include('../partials/admin-topbar') %>
-  <div class="admin-layout">
-    <aside class="admin-sidebar" aria-label="内容库">
-      <div class="library-head"><span class="admin-eyebrow">LIBRARY</span><button class="admin-new" id="btn-new" type="button">＋ 新建内容</button></div>
-      <details class="admin-library" id="admin-library" data-collapse-at="900" open>
-        <summary>内容库 <span id="library-total"><%= posts.length %> 篇</span></summary>
-        <label class="admin-library-search"><span class="sr-only">搜索内容库</span><input id="admin-list-search" type="search" placeholder="搜索标题、课程…" /></label>
-        <div class="admin-type-filter" id="admin-type-filter" aria-label="内容类型筛选">
-          <button type="button" class="is-active" aria-pressed="true" data-filter="all">全部</button>
-          <button type="button" aria-pressed="false" data-filter="post">文章</button>
-          <button type="button" aria-pressed="false" data-filter="note">学习笔记</button>
-        </div>
-        <p class="admin-sidebar-count" id="admin-list-count" aria-live="polite">共 <%= posts.length %> 篇内容</p>
-        <ul class="admin-list" id="admin-list">
-          <% for (const p of posts) { %>
-            <li class="admin-list-item <%= p.draft ? 'is-draft' : '' %>" data-slug="<%= p.slug %>" data-type="<%= p.type %>">
-              <button class="admin-list-select" type="button"><span class="admin-list-title"><%= p.title %></span><span class="admin-list-meta"><%= p.type === 'note' ? '学习笔记 · ' + p.course + ' · ' : '文章 · ' %><%= p.date %><% if (p.draft) { %> · 草稿<% } %></span></button>
-            </li>
-          <% } %>
-        </ul>
-        <p class="admin-list-empty" id="admin-list-empty" hidden>没有匹配的内容，试试其他关键词。</p>
-      </details>
-    </aside>
-    <main class="admin-main">
-      <header class="admin-page-head"><div><p class="admin-eyebrow">CONTENT / EDITOR</p><h1 class="admin-h1">内容工作台</h1></div><p class="admin-sub">写下想法，整理成篇。</p></header>
-      <form class="admin-form" id="post-form">
-        <input type="hidden" id="f-slug" />
-        <div class="admin-actions editor-actions">
-          <span class="editor-save-state" id="editor-save-state" role="status">新建内容</span>
-          <label class="admin-draft"><input id="f-draft" type="checkbox" /><span>存为草稿</span></label>
-          <div class="action-buttons"><button class="admin-ghost" id="btn-preview" type="button">预览</button><button class="admin-save" id="btn-save" type="submit" title="保存（Ctrl / ⌘ + S）">保存内容</button></div>
-          <span class="admin-status" id="admin-status" role="status" aria-live="polite"></span>
-        </div>
-        <div class="editor-columns">
-          <div class="editor-main">
-            <section class="admin-panel editor-title-panel" aria-label="内容标题">
-              <label class="admin-field admin-field-type"><span>内容类型</span><span class="admin-select"><select id="f-type"><option value="post">普通文章</option><option value="note">学习笔记</option></select><%- include('../partials/select-chevron') %></span></label>
-              <label class="admin-field admin-field-title"><span>标题</span><input id="f-title" type="text" placeholder="为这篇记录起个标题" required /></label>
-            </section>
+<body class="site admin admin-editor-page">
+  <%- include('../partials/admin-navigation') %>
+  <main class="admin-main">
+    <header class="page-head">
+      <h1 class="page-title">内容工作台</h1>
+      <%- include('../partials/theme-toggle') %>
+    </header>
+    <form class="admin-form" id="post-form">
+      <input type="hidden" id="f-slug" />
+      <div class="admin-actions editor-actions">
+        <span class="editor-save-state" id="editor-save-state" role="status">新建内容</span>
+        <label class="admin-draft"><input id="f-draft" type="checkbox" /><span>存为草稿</span></label>
+        <div class="action-buttons"><button class="admin-ghost" id="btn-preview" type="button" aria-controls="admin-preview">实时预览</button><button class="admin-save" id="btn-save" type="submit" title="保存（Ctrl / ⌘ + S）">保存内容</button></div>
+        <span class="admin-status" id="admin-status" role="status" aria-live="polite"></span>
+      </div>
+      <div class="editor-columns">
+        <div class="editor-main">
+          <section class="admin-panel editor-title-panel" aria-label="内容标题">
+            <label class="admin-field admin-field-type"><span>内容类型</span><span class="admin-select"><select id="f-type"><option value="post">普通文章</option><option value="note">学习笔记</option></select><%- include('../partials/select-chevron') %></span></label>
+            <label class="admin-field admin-field-title"><span>标题</span><input id="f-title" type="text" placeholder="为这篇记录起个标题" required /></label>
+          </section>
+          <div class="writing-workspace">
             <section class="admin-panel editor-writing" aria-label="正文编辑">
               <div class="admin-editor-toolbar"><label class="admin-editor-label" for="f-content">正文 <small>Markdown</small></label><div class="admin-editor-tools"><button type="button" id="btn-upload-inline">＋ 插入图片</button></div></div>
               <textarea id="f-content" class="admin-textarea" spellcheck="false" aria-label="正文 Markdown" placeholder="从第一句话开始……&#10;&#10;支持 Markdown、代码高亮、数学公式和图片画廊。"></textarea>
               <div class="editor-footnote"><span>可拖放图片到正文</span><span id="editor-word-count">0 字符</span></div>
             </section>
-            <section class="admin-preview" id="admin-preview" hidden><div class="admin-preview-head"><span>阅读预览</span><button type="button" id="btn-preview-close">收起预览</button></div><div class="typography admin-preview-body" id="admin-preview-body"></div></section>
+            <%- include('../partials/admin-preview', { panelId: 'admin-preview', bodyId: 'admin-preview-body' }) %>
           </div>
-          <aside class="editor-meta" aria-label="发布与归档信息">
-            <details class="admin-panel publish-panel" open><summary>发布信息</summary><div class="panel-fields">
-              <label class="admin-field"><span>发布日期</span><input id="f-date" type="date" /></label>
-              <label class="admin-field"><span>标签</span><input id="f-tags" type="text" placeholder="森林, 摄影" /><small>多个标签用逗号分隔</small></label>
-              <label class="admin-field"><span>摘要</span><textarea id="f-summary" rows="3" placeholder="留空时从正文自动生成"></textarea></label>
-              <label class="admin-field"><span>封面图地址</span><input id="f-cover" type="text" placeholder="图片地址（可选）" /></label>
-              <button class="admin-ghost" type="button" id="btn-upload-cover">上传封面</button>
-            </div></details>
-        <section class="admin-note-fields" id="note-fields" hidden>
-          <header class="admin-note-fields-head">
-            <div><strong>课程归档信息</strong><span>用于在学习页自动分组和排序</span></div>
-            <span class="admin-note-fields-mark">NOTE / META</span>
-          </header>
-          <div class="admin-fields-row">
-            <label class="admin-field">
-              <span>学年</span>
-              <input id="f-academic-year" type="text" placeholder="2026-2027" />
-            </label>
-            <label class="admin-field">
-              <span>学期</span>
-              <span class="admin-select"><select id="f-term">
-                <option value="1">第一学期</option>
-                <option value="2">第二学期</option>
-              </select><%- include('../partials/select-chevron') %></span>
-            </label>
-            <label class="admin-field">
-              <span>笔记类型</span>
-              <span class="admin-select"><select id="f-note-kind">
-                <% for (const [value, label] of Object.entries(noteKinds)) { %>
-                  <option value="<%= value %>"><%= label %></option>
-                <% } %>
-              </select><%- include('../partials/select-chevron') %></span>
-            </label>
-          </div>
-          <div class="admin-fields-row admin-note-course-row">
-            <label class="admin-field admin-field-grow admin-course-field">
-              <span>课程名称</span>
-              <div class="admin-course-combobox" id="course-combobox">
-                <input id="f-course" type="text" placeholder="输入或选择已有课程" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="course-options" />
-                <span class="admin-course-chevron" aria-hidden="true"><%- include('../partials/select-chevron') %></span>
-                <div class="admin-course-options" id="course-options" role="listbox" hidden>
-                  <% for (const course of courseOptions) { %><button type="button" role="option" data-course-option="<%= course %>"><span><%= course %></span><small>历史课程</small></button><% } %>
-                  <p class="admin-course-empty" data-course-empty hidden>没有匹配项，保存后会加入课程列表</p>
-                </div>
-              </div>
-            </label>
-            <label class="admin-field">
-              <span>课程代码（可选）</span>
-              <input id="f-course-code" type="text" placeholder="MATH101" />
-            </label>
-          </div>
-          <div class="admin-fields-row admin-note-course-row">
-            <label class="admin-field admin-field-grow">
-              <span>章节（可选）</span>
-              <input id="f-chapter" type="text" placeholder="第一章 函数与极限" />
-            </label>
-            <label class="admin-field">
-              <span>章节序号（可选）</span>
-              <input id="f-chapter-order" type="number" min="0" step="any" placeholder="1" />
-            </label>
-          </div>
-          <label class="admin-field">
-            <span>PDF 附件（可选，最大 100 MB）</span>
-            <input id="f-pdf" type="text" readonly placeholder="上传后会显示 PDF 地址" />
-          </label>
-          <div class="admin-editor-tools">
-            <button type="button" id="btn-upload-pdf">上传 / 替换 PDF</button>
-            <button type="button" id="btn-remove-pdf">移除附件</button>
-          </div>
-          <p>上传后请保存笔记。可只上传 PDF，正文留空。</p>
-        </section>
-            <button class="admin-delete" id="btn-delete" type="button" hidden>删除当前内容</button>
-          </aside>
         </div>
-      </form>
-    </main>
-  </div>
+        <aside class="editor-meta" aria-label="发布与归档信息">
+          <details class="admin-panel publish-panel" open><summary>发布信息</summary><div class="panel-fields">
+            <label class="admin-field"><span>发布日期</span><input id="f-date" type="date" /></label>
+            <label class="admin-field"><span>标签</span><input id="f-tags" type="text" placeholder="森林, 摄影" /><small>多个标签用逗号分隔</small></label>
+            <label class="admin-field"><span>摘要</span><textarea id="f-summary" rows="3" placeholder="留空时从正文自动生成"></textarea></label>
+            <label class="admin-field"><span>封面图地址</span><input id="f-cover" type="text" placeholder="图片地址（可选）" /></label>
+            <button class="admin-ghost" type="button" id="btn-upload-cover">上传封面</button>
+          </div></details>
+      <section class="admin-note-fields" id="note-fields" hidden>
+        <header class="admin-note-fields-head">
+          <div><strong>课程归档信息</strong><span>用于在学习页自动分组和排序</span></div>
+          <span class="admin-note-fields-mark">NOTE / META</span>
+        </header>
+        <div class="admin-fields-row">
+          <label class="admin-field">
+            <span>学年</span>
+            <input id="f-academic-year" type="text" placeholder="2026-2027" />
+          </label>
+          <label class="admin-field">
+            <span>学期</span>
+            <span class="admin-select"><select id="f-term">
+              <option value="1">第一学期</option>
+              <option value="2">第二学期</option>
+            </select><%- include('../partials/select-chevron') %></span>
+          </label>
+          <label class="admin-field">
+            <span>笔记类型</span>
+            <span class="admin-select"><select id="f-note-kind">
+              <% for (const [value, label] of Object.entries(noteKinds)) { %>
+                <option value="<%= value %>"><%= label %></option>
+              <% } %>
+            </select><%- include('../partials/select-chevron') %></span>
+          </label>
+        </div>
+        <div class="admin-fields-row admin-note-course-row">
+          <label class="admin-field admin-field-grow admin-course-field">
+            <span>课程名称</span>
+            <div class="admin-course-combobox" id="course-combobox">
+              <input id="f-course" type="text" placeholder="输入或选择已有课程" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="course-options" />
+              <span class="admin-course-chevron" aria-hidden="true"><%- include('../partials/select-chevron') %></span>
+              <div class="admin-course-options" id="course-options" role="listbox" hidden>
+                <% for (const course of courseOptions) { %><button type="button" role="option" data-course-option="<%= course %>"><span><%= course %></span><small>历史课程</small></button><% } %>
+                <p class="admin-course-empty" data-course-empty hidden>没有匹配项，保存后会加入课程列表</p>
+              </div>
+            </div>
+          </label>
+          <label class="admin-field">
+            <span>课程代码（可选）</span>
+            <input id="f-course-code" type="text" placeholder="MATH101" />
+          </label>
+        </div>
+        <div class="admin-fields-row admin-note-course-row">
+          <label class="admin-field admin-field-grow">
+            <span>章节（可选）</span>
+            <input id="f-chapter" type="text" placeholder="第一章 函数与极限" />
+          </label>
+          <label class="admin-field">
+            <span>章节序号（可选）</span>
+            <input id="f-chapter-order" type="number" min="0" step="any" placeholder="1" />
+          </label>
+        </div>
+        <label class="admin-field">
+          <span>PDF 附件（可选，最大 100 MB）</span>
+          <input id="f-pdf" type="text" readonly placeholder="上传后会显示 PDF 地址" />
+        </label>
+        <div class="admin-editor-tools">
+          <button type="button" id="btn-upload-pdf">上传 / 替换 PDF</button>
+          <button type="button" id="btn-remove-pdf">移除附件</button>
+        </div>
+        <p>上传后请保存笔记。可只上传 PDF，正文留空。</p>
+      </section>
+          <button class="admin-delete" id="btn-delete" type="button" hidden>删除当前内容</button>
+        </aside>
+      </div>
+    </form>
+  </main>
   <input type="file" id="file-input" accept="image/*" hidden />
   <input type="file" id="pdf-input" accept=".pdf,application/pdf" hidden />
   <script type="module" src="/public/js/admin.js?v=<%= assetVersion %>"></script>

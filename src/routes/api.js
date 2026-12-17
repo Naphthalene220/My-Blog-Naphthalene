@@ -14,13 +14,8 @@ function paginated(list, page) {
 
 router.get('/posts', (req, res) => {
   const { tag, q, page } = req.query
-  let list = store.publishedPosts
-  if (tag) list = store.byTag(String(tag))
-  if (q) {
-    const allowed = new Set(list.map((post) => post.slug))
-    const hits = searchIndex.search(String(q), store.publishedPosts.length, { type: 'post' })
-    list = hits.map((h) => store.getPost(h.post.slug)).filter((post) => post && allowed.has(post.slug))
-  }
+  let list = tag ? store.byTag(String(tag)) : store.publishedPosts
+  if (q) list = searchIndex.filterPosts(String(q), list)
   const pg = paginated(list, page)
   const items = pg.items.map((post) => store.toListModel(post))
   res.json({
@@ -46,13 +41,7 @@ router.get('/notes', (req, res) => {
     tag: req.query.tag,
   }
   let list = store.notes(filters)
-  if (req.query.q) {
-    const allowed = new Set(list.map((note) => note.slug))
-    list = searchIndex
-      .search(String(req.query.q), store.publishedNotes.length, { type: 'note' })
-      .map((hit) => store.getNote(hit.post.slug))
-      .filter((note) => note && allowed.has(note.slug))
-  }
+  if (req.query.q) list = searchIndex.filterPosts(String(req.query.q), list)
   const pg = paginated(list, req.query.page)
   res.json({
     notes: pg.items.map((note) => store.toListModel(note)),

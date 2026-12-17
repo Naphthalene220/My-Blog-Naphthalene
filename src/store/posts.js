@@ -17,6 +17,10 @@ export const NOTE_KINDS = {
   other: '其他',
 }
 
+export function isNoteKind(value) {
+  return typeof value === 'string' && Object.hasOwn(NOTE_KINDS, value)
+}
+
 function normalizeTags(tags) {
   if (!tags) return []
   if (Array.isArray(tags)) return tags.map((t) => String(t).trim()).filter(Boolean)
@@ -75,7 +79,7 @@ function parsePost(file) {
     courseCode: String(data.courseCode || '').trim(),
     chapter: String(data.chapter || '').trim(),
     chapterOrder: normalizeChapterOrder(data.chapterOrder),
-    noteKind: NOTE_KINDS[data.noteKind] ? data.noteKind : '',
+    noteKind: isNoteKind(data.noteKind) ? data.noteKind : '',
     pdf: type === 'note' && isSafePdfUrl(data.pdf) ? data.pdf : '',
     revision: createHash('sha256').update(raw).digest('hex'),
     source: content || '',
@@ -103,7 +107,7 @@ function validateNoteMetadata(input) {
     err.code = 'INVALID_POST'
     throw err
   }
-  if (!NOTE_KINDS[input.noteKind]) {
+  if (!isNoteKind(input.noteKind)) {
     const err = new Error('请选择有效的笔记类型')
     err.code = 'INVALID_POST'
     throw err
@@ -190,12 +194,13 @@ class PostStore {
       .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, 'zh'))
   }
 
-  archive() {
+  archive(tag = '') {
     const years = new Map()
     for (const p of this.publishedPosts) {
+      if (tag && !p.tags.includes(tag)) continue
       const y = p.date.getFullYear()
       if (!years.has(y)) years.set(y, [])
-      years.get(y).push(p)
+      years.get(y).push(this.toListModel(p))
     }
     return [...years.entries()]
       .map(([year, posts]) => ({ year, posts }))
@@ -336,7 +341,7 @@ class PostStore {
       tags: post.tags,
       summary: post.summary || makeExcerpt(this.plain(post)),
       cover: post.cover,
-      readingTime: readingTime(this.plain(post)),
+      readingTime: post._readingTime ??= readingTime(this.plain(post)),
       category: postCategory(post.tags),
       draft: post.draft,
       academicYear: post.academicYear,

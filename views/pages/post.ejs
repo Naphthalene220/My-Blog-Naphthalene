@@ -3,49 +3,47 @@
 <head>
   <%- include('../partials/head') %>
 </head>
-<body class="reading-page">
-  <%- include('../partials/header') %>
+<body class="site">
+  <%- include('../partials/header', { reading: true }) %>
 
-  <main class="container">
-    <div class="post-layout">
-      <%- include('../partials/post-toc') %>
-      <article class="post category-<%= post.category.key %>">
-        <header class="post-header">
-          <div class="post-kicker">
-            <time datetime="<%= post.dateISO %>"><%= post.dateFormatted %></time>
-          </div>
-          <h1 class="post-title"><%= post.title %></h1>
-          <div class="post-meta">
-            <span>约 <%= post.readingTime %> 分钟</span>
-            <% if (post.tags && post.tags.length) { %>
-              <span class="sep">·</span>
-              <% for (const t of post.tags) { %><a class="tag" href="/archive?tag=<%= encodeURIComponent(t) %>">#<%= t %></a><% } %>
-            <% } %>
-          </div>
-        </header>
+  <main>
+    <article class="post">
+      <header class="post-header">
+        <div class="post-kicker">
+          <time datetime="<%= post.dateISO %>"><%= post.dateFormatted %></time>
+          <%- include('../partials/theme-toggle') %>
+        </div>
+        <h1 class="post-title"><%= post.title %></h1>
+        <div class="post-meta">
+          <span>约 <%= post.readingTime %> 分钟</span>
+          <% if (post.tags && post.tags.length) { %>
+            <span class="sep">·</span>
+            <% for (const t of post.tags) { %><a class="tag" href="/archive?tag=<%= encodeURIComponent(t) %>">#<%= t %></a><% } %>
+          <% } %>
+        </div>
+      </header>
 
-        <% if (post.cover) { %>
-          <figure class="post-cover"><img src="<%= post.cover %>" alt="<%= post.title %>" /></figure>
-        <% } %>
+      <% if (post.cover) { %>
+        <figure class="post-cover"><img src="<%= post.cover %>" alt="<%= post.title %>" /></figure>
+      <% } %>
 
-        <div class="post-body typography"><%- post.html %></div>
+      <div class="post-body typography"><%- post.html %></div>
 
-        <nav class="post-nav">
-          <div>
-            <% if (prev) { %>
-              <span class="post-nav-label">← 上一篇</span>
-              <a href="/posts/<%= prev.slug %>"><%= prev.title %></a>
-            <% } %>
-          </div>
-          <div class="post-nav-next">
-            <% if (next) { %>
-              <span class="post-nav-label">下一篇 →</span>
-              <a href="/posts/<%= next.slug %>"><%= next.title %></a>
-            <% } %>
-          </div>
-        </nav>
-      </article>
-    </div>
+      <nav class="post-nav">
+        <div>
+          <% if (prev) { %>
+            <span class="post-nav-label">← 上一篇</span>
+            <a href="/posts/<%= prev.slug %>"><%= prev.title %></a>
+          <% } %>
+        </div>
+        <div class="post-nav-next">
+          <% if (next) { %>
+            <span class="post-nav-label">下一篇 →</span>
+            <a href="/posts/<%= next.slug %>"><%= next.title %></a>
+          <% } %>
+        </div>
+      </nav>
+    </article>
   </main>
 
   <div class="read-progress" id="read-progress" aria-hidden="true">

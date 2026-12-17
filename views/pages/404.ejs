@@ -3,17 +3,16 @@
 <head>
   <%- include('../partials/head') %>
 </head>
-<body>
+<body class="site">
   <%- include('../partials/header') %>
 
-  <main class="container">
-    <div class="error-page">
-      <div class="error-deco" aria-hidden="true"><span></span></div>
+  <main>
+    <header class="page-head">
       <h1 class="error-code"><%= typeof errorCode === 'undefined' ? 404 : errorCode %></h1>
-      <p class="error-msg"><%= typeof errorCode === 'undefined' ? '这里空无一物，只有沉默的针叶林。' : '暂时无法完成这个请求。' %></p>
-      <% if (typeof error !== 'undefined' && error) { %>
-        <p class="muted"><%= error %></p>
-      <% } %>
+      <%- include('../partials/theme-toggle') %>
+    </header>
+    <div class="error-page">
+      <p class="error-msg"><%= typeof error !== 'undefined' && error ? error : '页面不存在' %></p>
       <a class="link-block" href="/">← 返回首页</a>
     </div>
   </main>

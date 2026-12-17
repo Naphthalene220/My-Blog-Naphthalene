@@ -1,12 +1,15 @@
 <!doctype html>
 <html lang="zh-CN">
 <head><%- include('../partials/admin-head') %></head>
-<body class="admin">
-  <%- include('../partials/admin-topbar') %>
+<body class="site admin">
+  <%- include('../partials/admin-navigation') %>
 
-  <main class="admin-main admin-single admin-wide">
-    <p class="admin-eyebrow">ASSETS / IMAGES</p><h1 class="admin-h1">图片管理</h1>
-    <p class="admin-sub">共 <span id="media-total"><%= images.length %></span> 张图片。复制 Markdown 插入正文，点击图片可查看原图。</p>
+  <main class="admin-main">
+    <header class="page-head">
+      <h1 class="page-title">图片管理</h1>
+      <span class="entry-count"><span id="media-total"><%= images.length %></span> 张</span>
+      <%- include('../partials/theme-toggle') %>
+    </header>
 
     <div class="media-toolbar"><label class="admin-field"><span class="sr-only">搜索图片文件名</span><input id="media-search" type="search" placeholder="搜索图片文件名…" /></label><a class="admin-ghost" href="/admin/posts">去编辑器上传 ↗</a></div>
     <p class="admin-status media-feedback" id="status" role="status" aria-live="polite"></p>

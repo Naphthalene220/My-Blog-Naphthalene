@@ -4,52 +4,57 @@
   <%- include('../partials/head') %>
   <link rel="alternate" type="application/rss+xml" title="<%= site.title %> 学习笔记 RSS" href="/study/feed.xml" />
 </head>
-<body>
+<body class="site index-page">
   <%- include('../partials/header') %>
 
-  <main class="container">
-    <header class="page-head study-head">
-      <p class="study-eyebrow">UNIVERSITY / NOTEBOOK</p>
-      <h1 class="page-title"><span class="idx">03</span>大学学习笔记</h1>
-      <p class="page-desc">按学年、学期、课程与章节整理的知识档案。</p>
-      <div class="study-stats" aria-label="当前归档统计">
-        <div><strong><%= stats.notes %></strong><span>篇笔记</span></div>
-        <div><strong><%= stats.courses %></strong><span>门课程</span></div>
-        <div><strong><%= stats.semesters %></strong><span>个学期</span></div>
-      </div>
+  <main>
+    <header class="page-head">
+      <h1 class="page-title">学习笔记</h1>
+      <% const total = archive.flatMap((semester) => semester.courses).reduce((sum, course) => sum + course.count, 0) %>
+      <span class="entry-count"><%= total %> 篇</span>
+      <%- include('../partials/theme-toggle') %>
     </header>
 
     <details class="study-filter-panel" id="study-filter-panel" data-collapse-at="640" open>
-      <summary><span>筛选笔记</span><span class="filter-summary"><%= activeFilters.length ? `已选 ${activeFilters.length} 项条件` : '全部课程 · 全部类型' %></span></summary>
+      <summary aria-label="筛选笔记" title="展开或收起筛选">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
+          <path d="M3 7h4m4 0h10M3 17h10m4 0h4" />
+          <circle cx="9" cy="7" r="2" /><circle cx="15" cy="17" r="2" />
+        </svg>
+        <span>筛选笔记</span>
+      </summary>
       <form class="study-filters" action="/study" method="get">
-        <label>学年
+        <label>
           <select name="year" aria-label="学年">
             <option value="">全部学年</option>
             <% for (const year of years) { %><option value="<%= year %>" <%= filters.year === year ? 'selected' : '' %>><%= year %></option><% } %>
           </select>
+          <%- include('../partials/select-chevron') %>
         </label>
-        <label>学期
+        <label>
           <select name="term" aria-label="学期">
             <option value="">全部学期</option>
             <option value="1" <%= filters.term === 1 ? 'selected' : '' %>>第一学期</option>
             <option value="2" <%= filters.term === 2 ? 'selected' : '' %>>第二学期</option>
           </select>
+          <%- include('../partials/select-chevron') %>
         </label>
-        <label>课程
+        <label>
           <select name="course" aria-label="课程">
             <option value="">全部课程</option>
             <% for (const course of courses) { %><option value="<%= course %>" <%= filters.course === course ? 'selected' : '' %>><%= course %></option><% } %>
           </select>
+          <%- include('../partials/select-chevron') %>
         </label>
-        <label>类型
+        <label>
           <select name="kind" aria-label="类型">
             <option value="">全部类型</option>
             <% for (const [value, label] of Object.entries(kinds)) { %><option value="<%= value %>" <%= filters.kind === value ? 'selected' : '' %>><%= label %></option><% } %>
           </select>
+          <%- include('../partials/select-chevron') %>
         </label>
         <% if (filters.tag) { %><input type="hidden" name="tag" value="<%= filters.tag %>" /><% } %>
         <button type="submit">筛选</button>
-        <% if (filters.year || filters.term || filters.course || filters.kind || filters.tag) { %><a href="/study">清除</a><% } %>
       </form>
     </details>
     <% if (activeFilters.length) { %>
@@ -65,17 +70,14 @@
       <div class="study-main">
         <% if (!archive.length) { %>
           <div class="study-empty">
-            <span aria-hidden="true">∅</span>
-            <h2>还没有匹配的学习笔记</h2>
-            <p>调整筛选条件，或前往后台整理新的课程内容。</p>
-            <a href="/study">查看全部笔记 →</a>
+            <p><%= activeFilters.length ? '没有符合条件的笔记' : '暂无学习笔记' %></p>
           </div>
         <% } %>
         <% for (const semester of archive) { %>
           <section class="semester-group">
             <header class="semester-title">
               <span><%= semester.academicYear.replace('-', '–') %></span>
-              <strong>第 <%= semester.term === 1 ? '一' : '二' %> 学期</strong>
+              <strong>第<%= semester.term === 1 ? '一' : '二' %>学期</strong>
             </header>
             <div class="course-grid">
               <% for (const course of semester.courses) { %>
@@ -85,16 +87,23 @@
                       <% if (course.code) { %><span class="course-code"><%= course.code %></span><% } %>
                       <h2><%= course.name %></h2>
                     </div>
-                    <span class="course-count"><strong><%= course.count %></strong> 篇笔记<br><small>更新于 <%= helpers.dateLong(course.updated) %></small></span>
+                    <% if (course.count > 1) { %>
+                      <span class="course-count" title="更新于 <%= helpers.dateLong(course.updated) %>"><%= course.count %> 篇</span>
+                    <% } %>
                   </header>
                   <% for (const chapter of course.chapters) { %>
                     <section class="chapter-group">
-                      <h3><%= chapter.name %></h3>
+                      <% if (course.chapters.length > 1 || chapter.notes.some((note) => note.chapter)) { %>
+                        <h3><%= chapter.name %></h3>
+                      <% } %>
                       <ul>
                         <% for (const note of chapter.notes) { %>
                           <li>
-                            <a href="<%= note.url %>"><%= note.title %></a>
-                            <span><%= note.noteKindLabel %><% if (note.pdf) { %> · PDF<% } %> · <%= note.dateFormatted %></span>
+                            <a href="<%= note.url %>">
+                              <span class="note-title"><%= note.title %></span>
+                              <span class="note-meta"><%= note.noteKindLabel %><% if (note.pdf) { %> · PDF<% } %></span>
+                              <time datetime="<%= note.dateISO %>"><%= note.dateFormatted %></time>
+                            </a>
                           </li>
                         <% } %>
                       </ul>
@@ -107,17 +116,18 @@
         <% } %>
       </div>
 
-      <aside class="archive-sidebar study-sidebar">
-        <h2 class="sidebar-title"><span class="idx">TAGS</span>笔记标签</h2>
-        <ul class="tag-bar">
-          <% for (const tag of tags) { %>
-            <li><a href="<%= filterUrl({ tag: tag.name }) %>" class="<%= filters.tag === tag.name ? 'is-active' : '' %>">
-              <span class="tag-bar-name">#<%= tag.name %></span><span class="tag-bar-count"><%= tag.count %></span>
-            </a></li>
-          <% } %>
-        </ul>
-        <a class="study-feed-link" href="/study/feed.xml">学习笔记 RSS →</a>
-      </aside>
+      <% if (tags.length) { %>
+        <aside class="archive-sidebar study-sidebar">
+          <h2 class="sidebar-title">笔记标签</h2>
+          <ul class="tag-bar">
+            <% for (const tag of tags) { %>
+              <li><a href="<%= filterUrl({ tag: tag.name }) %>" class="<%= filters.tag === tag.name ? 'is-active' : '' %>">
+                <span class="tag-bar-name">#<%= tag.name %></span><span class="tag-bar-count"><%= tag.count %></span>
+              </a></li>
+            <% } %>
+          </ul>
+        </aside>
+      <% } %>
     </div>
   </main>
 

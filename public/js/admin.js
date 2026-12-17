@@ -1,3 +1,4 @@
+import { initLivePreview } from './admin-preview.js'
 import { csrfHeaders } from './util.js'
 
 const $ = (id) => document.getElementById(id)
@@ -25,8 +26,13 @@ const form = {
 const listEl = $('admin-list')
 const statusEl = $('admin-status')
 const deleteBtn = $('btn-delete')
-const previewPanel = $('admin-preview')
-const previewBody = $('admin-preview-body')
+const livePreview = initLivePreview({
+  source: form.content,
+  panel: $('admin-preview'),
+  body: $('admin-preview-body'),
+  status: $('preview-status'),
+  toggle: $('btn-preview'),
+})
 const fileInput = $('file-input')
 const noteFields = $('note-fields')
 const typeFilter = $('admin-type-filter')
@@ -99,7 +105,6 @@ function clearForm(focus = false) {
   editorRevision += 1
   currentSlug = ''
   currentRevision = null
-  previewPanel.hidden = true
   form.slug.value = ''
   form.type.value = 'post'
   form.title.value = ''
@@ -109,6 +114,7 @@ function clearForm(focus = false) {
   form.cover.value = ''
   form.draft.checked = false
   form.content.value = ''
+  livePreview.reset()
   form.academicYear.value = defaultAcademicYear()
   form.term.value = '1'
   form.course.value = ''
@@ -149,7 +155,6 @@ async function loadPost(slug) {
   if (revision !== editorRevision) return
   if (snapshot !== editorSnapshot()) return setStatus('加载期间内容有修改，已保留当前编辑', 'err')
   currentRevision = post.revision
-  previewPanel.hidden = true
   currentSlug = post.slug
   form.slug.value = post.slug
   form.type.value = post.type || 'post'
@@ -160,6 +165,7 @@ async function loadPost(slug) {
   form.cover.value = post.cover || ''
   form.draft.checked = !!post.draft
   form.content.value = post.content || ''
+  livePreview.reset()
   form.academicYear.value = post.academicYear || defaultAcademicYear()
   form.term.value = String(post.term || 1)
   form.course.value = post.course || ''
@@ -219,7 +225,7 @@ function upsertListItem(post) {
   li.innerHTML = `<button class="admin-list-select" type="button"><span class="admin-list-title"></span><span class="admin-list-meta"></span></button>`
   li.querySelector('.admin-list-title').textContent = post.title
   li.querySelector('.admin-list-meta').textContent =
-    `${post.type === 'note' ? `学习笔记 · ${post.course} · ` : ''}${post.date}${post.draft ? ' · 草稿' : ''}`
+    `${post.type === 'note' ? post.course : '文章'} · ${post.date}`
   setActiveItem(slug)
   applyTypeFilter()
 }
@@ -368,29 +374,6 @@ async function remove() {
   }
 }
 
-async function preview() {
-  const revision = editorRevision
-  const content = form.content.value
-  const button = $('btn-preview')
-  button.disabled = true
-  try {
-    const r = await fetch('/admin/preview', {
-      method: 'POST', headers: csrfHeaders({ 'Content-Type': 'application/json' }),
-      body: JSON.stringify({ content }),
-    })
-    if (!r.ok || r.redirected) throw new Error('预览失败，请确认登录状态后重试')
-    const data = await r.json()
-    if (revision !== editorRevision || content !== form.content.value) return setStatus('正文已变化，请重新预览', 'err')
-    previewBody.innerHTML = data.html || '<p class="muted">正文为空，写一点内容再预览。</p>'
-    previewPanel.hidden = false
-    previewPanel.scrollIntoView({ behavior: 'smooth', block: 'start' })
-  } catch (error) {
-    setStatus(error.message, 'err')
-  } finally {
-    button.disabled = false
-  }
-}
-
 function insertAtCursor(text) {
   const ta = form.content
   const start = ta.selectionStart
@@ -398,6 +381,7 @@ function insertAtCursor(text) {
   ta.value = ta.value.slice(0, start) + text + ta.value.slice(end)
   ta.selectionStart = ta.selectionEnd = start + text.length
   ta.focus()
+  livePreview.schedule()
 }
 
 async function handleFile(file) {
@@ -480,8 +464,6 @@ $('post-form').addEventListener('submit', (e) => {
   save()
 })
 deleteBtn.addEventListener('click', remove)
-$('btn-preview').addEventListener('click', preview)
-$('btn-preview-close').addEventListener('click', () => (previewPanel.hidden = true))
 $('btn-upload-inline').addEventListener('click', () => {
   uploadMode = 'inline'
   fileInput.click()
